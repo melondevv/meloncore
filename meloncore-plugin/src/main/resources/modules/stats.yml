@@ -1,0 +1,79 @@
+# ==============================================================================
+# MelonCore — Player Statistics, Achievements & Leaderboards (stats.yml)
+# All values are validated on startup and staged hot-reload before activation.
+# ==============================================================================
+
+schema-version: 1
+enabled: true
+
+persistence:
+  # Dirty online player stats are flushed asynchronously on this interval (seconds).
+  flush-interval-seconds: 30
+  # Flush and persist a player's snapshot when they disconnect.
+  save-on-quit: true
+  # Flush all online player snapshots when the module/plugin disables.
+  save-on-disable: true
+
+leaderboards:
+  # Async background rebuild interval for cached top-N rankings (seconds).
+  rebuild-interval-seconds: 60
+  # Maximum number of ranked entries cached per metric.
+  size: 50
+  # Persist the cached leaderboard summary to data/leaderboards.yml.
+  persist: true
+  # Metrics exposed in /leaderboard, the switcher GUI, and the StatsService API.
+  metrics:
+    - kills
+    - deaths
+    - kdr
+    - best-streak
+    - mob-kills
+    - blocks-broken
+    - blocks-placed
+    - playtime
+
+achievements:
+  # Announce unlocked achievements server-wide in addition to the player toast.
+  broadcast: false
+  first-blood:
+    title: "First Blood"
+    description: "Land your first player kill."
+    metric: kills
+    threshold: 1
+    icon: IRON_SWORD
+  slayer:
+    title: "Slayer"
+    description: "Defeat 25 players."
+    metric: kills
+    threshold: 25
+    icon: DIAMOND_SWORD
+  miner:
+    title: "Deep Miner"
+    description: "Break 1,000 blocks."
+    metric: blocks-broken
+    threshold: 1000
+    icon: DIAMOND_PICKAXE
+  builder:
+    title: "Master Builder"
+    description: "Place 1,000 blocks."
+    metric: blocks-placed
+    threshold: 1000
+    icon: BRICKS
+  hunter:
+    title: "Monster Hunter"
+    description: "Defeat 100 mobs."
+    metric: mob-kills
+    threshold: 100
+    icon: BOW
+  veteran:
+    title: "Veteran"
+    description: "Play for 10 hours."
+    metric: playtime-seconds
+    threshold: 36000
+    icon: CLOCK
+
+messages:
+  achievement-unlocked: "<prefix><#5CE65C><bold>Achievement Unlocked!</bold> <#E5E7EB><title> <#9CA3AF>— <description>"
+  achievement-broadcast: "<prefix><#5CE65C><player> <#E5E7EB>unlocked the achievement <#5CE65C><title><#E5E7EB>!"
+  player-not-found: "<prefix><#FB7185>No statistics were found for <name>."
+  unknown-metric: "<prefix><#FB7185>Unknown leaderboard metric '<metric>'. <#9CA3AF>Try: <metrics>"

@@ -1,0 +1,134 @@
+# ==============================================================================
+# MelonCore GUI Dashboard Configuration (modules/gui.yml)
+# Dark charcoal (#1B1F24) & melon-green (#5CE65C) MelonDev.shop theme.
+# Invalid icons or out-of-range slots automatically fall back to safe defaults.
+# ==============================================================================
+
+schema-version: 1
+enabled: true
+
+menus:
+  player:
+    title: "<#1B1F24>Player <#5CE65C>Dashboard"
+    slots:
+      teleportation: 10
+      kits: 12
+      stats: 14
+      custom: 16
+      gameplay: 22
+      search: 49
+      close: 53
+    icons:
+      teleportation: COMPASS
+      kits: CHEST
+      stats: DIAMOND_SWORD
+      custom: AMETHYST_SHARD
+      gameplay: GOLDEN_APPLE
+      search: COMPASS
+      close: BARRIER
+      homes: RED_BED
+      warps: ENDER_PEARL
+      spawn: BEACON
+      rtp: GRASS_BLOCK
+      tpa-toggle: EMERALD
+      achievements: NETHER_STAR
+      leaderboard: GOLD_INGOT
+      ritual-list: ENCHANTING_TABLE
+      custom-items: AMETHYST_SHARD
+      afk: CLOCK
+      pvp-grace: DIAMOND_CHESTPLATE
+      combat-status: SHIELD
+      stats-view: DIAMOND_SWORD
+
+  player-category:
+    title: "<#1B1F24><#5CE65C>%category%"
+    action-slots: [11, 13, 15, 17, 21]
+    slots:
+      back: 45
+      close: 53
+
+  player-status:
+    title: "<#1B1F24>Gameplay <#5CE65C>Status"
+    slots:
+      afk: 11
+      pvp-grace: 13
+      combat: 15
+      back: 45
+      close: 53
+
+  player-search:
+    title: "<#1B1F24>Search <#5CE65C>Results"
+
+  custom-items:
+    title: "<#1B1F24>Custom <#5CE65C>Items"
+
+  staff:
+    title: "<#1B1F24>Staff <#FB7185>Dashboard"
+    slots:
+      players: 10
+      vanish: 12
+      staff-chat: 14
+      audit-log: 16
+      alerts: 22
+      close: 53
+    icons:
+      players: PLAYER_HEAD
+      vanish: GRAY_DYE
+      staff-chat: PAPER
+      audit-log: BOOK
+      alerts: BELL
+      close: BARRIER
+
+  staff-players:
+    title: "<#1B1F24>Online <#5CE65C>Players"
+
+  moderation:
+    title: "<#1B1F24>Moderate: <#FB7185>%player%"
+    slots:
+      vanish: 10
+      invsee: 11
+      endersee: 12
+      freeze: 13
+      kick: 14
+      mute: 15
+      warn: 16
+      history: 21
+      ban: 23
+      back: 45
+      close: 53
+    icons:
+      vanish: GRAY_DYE
+      invsee: CHEST
+      endersee: ENDER_CHEST
+      freeze: PACKED_ICE
+      kick: IRON_BOOTS
+      mute: BELL
+      warn: PAPER
+      history: WRITABLE_BOOK
+      ban: BARRIER
+      back: ARROW
+      close: BARRIER
+
+  audit:
+    title: "<#1B1F24>Staff <#5CE65C>Audit Log"
+    icons:
+      entry: PAPER
+
+  admin:
+    title: "<#1B1F24>Admin <#5CE65C>Dashboard"
+    slots:
+      worlds: 2
+      reload: 3
+      backup: 4
+      setup: 5
+      integrations: 6
+    icons:
+      worlds: GRASS_BLOCK
+      reload: REPEATER
+      backup: CHEST
+      setup: EMERALD
+      integrations: COMPARATOR
+
+  admin-module:
+    icons:
+      fallback: BOOK

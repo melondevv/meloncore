@@ -1,0 +1,61 @@
+# ==============================================================================
+# MelonCore — Custom Content Module Configuration
+# Custom items, recipes, one-craft uniques, altars/rituals and golden heads.
+# Data files live in plugins/MelonCore/data/ (custom-items.yml, recipes.yml,
+# one-craft.yml, altars.yml) and are managed through /melon custom & /melon altar.
+# ==============================================================================
+
+schema-version: 1
+enabled: true
+
+custom-items:
+  # Maximum stack amount produced by the custom item API / give command.
+  max-amount: 64
+
+recipes:
+  # Optional classic SMP recipes. All are disabled by default until an admin opts in.
+  classic:
+    # 8 gold nuggets around an apple -> golden apple
+    easy-golden-apple:
+      enabled: false
+    # 8 gold blocks around an apple -> enchanted golden apple
+    enchanted-golden-apple:
+      enabled: false
+    # 4 string in a 2x2 square -> cobweb
+    cobweb:
+      enabled: false
+
+one-craft:
+  # Broadcast a server-wide title & sound when a one-craft unique is claimed.
+  broadcast: true
+  title: "<gradient:#FDE047:#F59E0B><bold>ONE-CRAFT CLAIMED</bold></gradient>"
+  subtitle: "<#E5E7EB><item> <#9CA3AF>has been permanently claimed!"
+  sound: "ui.toast.challenge_complete"
+
+altars:
+  # When true, using an altar also requires the per-altar node meloncore.ritual.<id>.
+  # An altar entry may always set an explicit 'permission' in data/altars.yml to require a
+  # custom extra permission node on top of meloncore.ritual.use.
+  require-specific-permission: false
+  # Default duration used by /melon altar create; overridden per altar in data/altars.yml.
+  default-duration-seconds: 10
+  # How often ritual particles are emitted while a ritual is running (ticks).
+  particle-interval-ticks: 5
+  # Broadcast ritual completion to players in the altar's world.
+  broadcast: true
+
+golden-heads:
+  # Chance (0.0 - 1.0) that a PvP kill drops a golden head.
+  drop-chance: 0.25
+  # Per-player consumption cooldown in seconds (cleared on quit).
+  cooldown-seconds: 300
+  effects:
+    regeneration:
+      duration-seconds: 8
+      amplifier: 1
+    absorption:
+      duration-seconds: 120
+      amplifier: 0
+    speed:
+      duration-seconds: 120
+      amplifier: 0

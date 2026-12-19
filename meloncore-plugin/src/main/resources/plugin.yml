@@ -19,11 +19,12 @@ softdepend:
 commands:
   melon:
     description: MelonCore primary command and dashboard
-    usage: /<command> [help|reload|setup|modules|backup|version|admin|staff]
+    usage: /<command> [help|menu|staff|admin|reload|setup|modules|backup|version|smp|world|combat|custom|altar|restrict|defensive|maintenance]
     aliases: [mc]
     permission: meloncore.use
 
 permissions:
+  # Core & Dashboards
   meloncore.use:
     description: Basic access to /melon and player help
     default: true
@@ -52,5 +53,194 @@ permissions:
     description: View staff audit log entries
     default: op
   meloncore.cooldown.bypass:
-    description: Explicitly bypass command cooldowns (not granted automatically to OP)
+    description: Explicitly bypass command cooldowns
+    default: false
+
+  # SMP & World Management
+  meloncore.world.admin:
+    description: Manage world rules, gamerules, border, and dimensions
+    default: op
+  meloncore.smp.start:
+    description: Start SMP sessions and control grace periods
+    default: op
+  meloncore.world.dimension.bypass:
+    description: Explicitly bypass Nether/End dimension locks
+    default: false
+
+  # Teleportation
+  meloncore.home.use:
+    description: Set, list, delete, and teleport to own homes
+    default: true
+  meloncore.home.unlimited:
+    description: Bypass maximum home limit
+    default: op
+  meloncore.tpa.use:
+    description: Send and respond to teleport requests
+    default: true
+  meloncore.rtp.use:
+    description: Use random teleportation
+    default: true
+  meloncore.spawn.use:
+    description: Teleport to server spawn
+    default: true
+  meloncore.spawn.admin:
+    description: Set server spawn location
+    default: op
+  meloncore.warp.use:
+    description: Use and browse warps
+    default: true
+  meloncore.warp.admin:
+    description: Create and delete warps
+    default: op
+  meloncore.back.use:
+    description: Return to previous location
+    default: true
+
+  # Kits
+  meloncore.kit.use:
+    description: Browse and claim kits
+    default: true
+  meloncore.kit.all:
+    description: Claim all kits regardless of individual kit permissions
+    default: false
+  meloncore.kit.cooldown.bypass:
+    description: Explicitly bypass kit cooldowns
+    default: false
+  meloncore.kit.admin:
+    description: Create, edit, delete, give, and reset kits
+    default: op
+
+  # Combat & PvP
+  meloncore.pvp.toggle:
+    description: Toggle global PvP state
+    default: op
+  meloncore.combat.admin:
+    description: Manage combat tags and combat settings
+    default: op
+  meloncore.combat.bypass:
+    description: Explicitly bypass combat restrictions and combat-log penalties
+    default: false
+
+  # Stats, Achievements & Leaderboards
+  meloncore.stats.view:
+    description: View own statistics
+    default: true
+  meloncore.stats.others:
+    description: View other players' statistics
+    default: true
+  meloncore.leaderboard.view:
+    description: View server leaderboards
+    default: true
+  meloncore.achievements.view:
+    description: View achievements menu
+    default: true
+
+  # Custom Content
+  meloncore.custom.admin:
+    description: Manage custom items, recipes, one-craft resets, and altars
+    default: op
+  meloncore.ritual.use:
+    description: Start and inspect altar rituals
+    default: true
+  meloncore.goldenhead.give:
+    description: Give golden heads to players
+    default: op
+
+  # Restrictions & Gameplay QoL
+  meloncore.restrictions.admin:
+    description: Manage item bans, limits, and enchantment caps
+    default: op
+  meloncore.restrictions.bypass:
+    description: Explicitly bypass item/enchantment/potion restrictions
+    default: false
+  meloncore.afk.use:
+    description: Toggle AFK status
+    default: true
+
+  # Moderation & Staff
+  meloncore.mod.ban:
+    description: Ban and tempban players
+    default: op
+  meloncore.mod.unban:
+    description: Unban players
+    default: op
+  meloncore.mod.kick:
+    description: Kick players
+    default: op
+  meloncore.mod.mute:
+    description: Mute and unmute players
+    default: op
+  meloncore.mod.warn:
+    description: Warn players
+    default: op
+  meloncore.mod.history:
+    description: View player punishment history
+    default: op
+  meloncore.mod.freeze:
+    description: Freeze and unfreeze players
+    default: op
+  meloncore.mod.broadcast:
+    description: Send server-wide broadcasts
+    default: op
+  meloncore.mod.maintenance:
+    description: Toggle maintenance mode and manage whitelist+
+    default: op
+  meloncore.mod.maintenance.bypass:
+    description: Join during maintenance mode
+    default: false
+  meloncore.mod.exempt:
+    description: Exempt from moderation punishments
+    default: false
+  meloncore.mod.exempt.bypass:
+    description: Punish exempt players
+    default: false
+  meloncore.mod.cmdblocker.bypass:
+    description: Explicitly bypass command blocker
+    default: false
+  meloncore.mod.chatfilter.bypass:
+    description: Explicitly bypass chat filter and anti-spam
+    default: false
+  meloncore.staff.chat:
+    description: Use and view staff chat
+    default: op
+  meloncore.vanish.use:
+    description: Toggle vanish mode
+    default: op
+  meloncore.vanish.see:
+    description: See vanished staff
+    default: op
+  meloncore.invsee.view:
+    description: View player inventories
+    default: op
+  meloncore.invsee.edit:
+    description: Edit online player inventories via /invsee
+    default: op
+  meloncore.invsee.exempt:
+    description: Prevent other staff from inspecting inventory
+    default: false
+  meloncore.endersee.view:
+    description: View player ender chests
+    default: op
+  meloncore.endersee.edit:
+    description: Edit online player ender chests via /endersee
+    default: op
+
+  # Defensive Protections
+  meloncore.defensive.admin:
+    description: Manage defensive checks and audit Paper Anti-Xray status
+    default: op
+  meloncore.defensive.alerts:
+    description: Receive rate-limited defensive alerts
+    default: op
+  meloncore.defensive.freecam.bypass:
+    description: Explicitly bypass Anti-Freecam LOS checks
+    default: false
+  meloncore.defensive.esp.bypass:
+    description: Explicitly bypass Anti-ESP visibility hiding
+    default: false
+  meloncore.defensive.antialt.bypass:
+    description: Explicitly bypass Anti-Alt limits
+    default: false
+  meloncore.defensive.seed.bypass:
+    description: Explicitly bypass seed-command blocking
     default: false

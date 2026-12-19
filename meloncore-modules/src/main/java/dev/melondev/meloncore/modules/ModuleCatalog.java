@@ -1,22 +1,36 @@
 package dev.melondev.meloncore.modules;
 
 import dev.melondev.meloncore.core.module.MelonModule;
+import dev.melondev.meloncore.modules.combat.CombatModule;
+import dev.melondev.meloncore.modules.customcontent.CustomContentModule;
+import dev.melondev.meloncore.modules.defensive.DefensiveModule;
+import dev.melondev.meloncore.modules.kits.KitsModule;
+import dev.melondev.meloncore.modules.moderation.ModerationModule;
+import dev.melondev.meloncore.modules.restrictions.RestrictionsModule;
+import dev.melondev.meloncore.modules.smpworld.SmpWorldModule;
+import dev.melondev.meloncore.modules.stats.StatsModule;
+import dev.melondev.meloncore.modules.teleport.TeleportModule;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * Central catalog registering all approved MelonCore gameplay, moderation, stats,
- * custom content, and defensive modules into {@code ModuleManager}.
+ * Central catalog registering all 9 approved MelonCore modules in deterministic order.
  */
 public final class ModuleCatalog {
 
     private ModuleCatalog() {}
 
     public static List<MelonModule> createDefaultModules() {
-        List<MelonModule> modules = new ArrayList<>();
-        // Phase 5 module implementations register here in deterministic dependency order
-        return Collections.unmodifiableList(modules);
+        return List.of(
+                new SmpWorldModule(),
+                new CombatModule(),
+                new TeleportModule(),
+                new KitsModule(),
+                new StatsModule(),
+                new CustomContentModule(),
+                new RestrictionsModule(),
+                new ModerationModule(),
+                new DefensiveModule()
+        );
     }
 }

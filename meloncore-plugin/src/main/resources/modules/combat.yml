@@ -1,0 +1,149 @@
+# ==============================================================================
+# MelonCore Combat Module Configuration (modules/combat.yml)
+# Complements plugins/MelonCore/config.yml. Edit with `/melon reload`.
+# ==============================================================================
+
+schema-version: 1
+enabled: true
+
+bypass:
+  # When false (recommended), only an explicitly assigned meloncore.combat.bypass
+  # node satisfies bypass checks; OP and wildcard `*` do NOT grant bypass.
+  allow-op: false
+
+pvp:
+  # Initial global PvP state. Live state is changed with `/pvp toggle`.
+  default-enabled: true
+
+tagging:
+  enabled: true
+  duration-seconds: 15
+  # Tag players who damage non-player living entities (when enabled).
+  tag-mobs: false
+  world-mode: BLACKLIST # BLACKLIST or WHITELIST
+  worlds: []
+  display:
+    boss-bar: true
+    action-bar: false
+    # Update interval for the per-player tag timer (ticks, 1-200).
+    update-ticks: 10
+
+logging:
+  enabled: true
+  drop-inventory: true
+  drop-xp: true
+  lightning-effect: true
+  notify-staff-on-rejoin: true
+  ban:
+    enabled: false
+    duration-seconds: 3600
+    reason: "Combat logging"
+
+restrictions:
+  commands:
+    mode: BLACKLIST # BLACKLIST or WHITELIST
+    # Namespace prefixes are stripped before matching (`essentials:home` -> `home`).
+    list:
+      - tpa
+      - tpahere
+      - tpaccept
+      - tpyes
+      - tpdeny
+      - tpno
+      - tpaall
+      - tp
+      - tphere
+      - teleport
+      - home
+      - spawn
+      - warp
+      - rtp
+      - back
+      - msg
+      - tell
+      - whisper
+      - reply
+      - r
+      - mail
+      - w
+      - leave
+      - logout
+      - hub
+      - lobby
+  block-ender-pearls: true
+  block-chorus-fruit: true
+  block-elytra: true
+  block-riptide: true
+  block-flight: true
+  block-gamemode-change: true
+  block-plugin-teleports: true
+  region-barrier: true
+
+tweaks:
+  # Ticks of shield disable cooldown applied when a shield is disabled (0-72000).
+  shield-disable-cooldown-ticks: 100
+  damage:
+    # Maximum final base damage per category; 0 disables the cap (0-1000).
+    caps:
+      mace: 0
+      crystal: 0
+      tnt-minecart: 0
+      fall: 0
+      arrow: 0
+    # Per-damage-cause multipliers (DamageCause names, 0-10). VOID, KILL, and
+    # SUICIDE are never scaled and are rejected by validation.
+    multipliers: {}
+      # FALL: 1.0
+      # PROJECTILE: 1.0
+  kill-sound:
+    enabled: true
+    key: "minecraft:entity.player.death"
+    volume: 0.8
+    pitch: 1.15
+  newbie-protection:
+    enabled: true
+    duration-seconds: 86400
+    drop-on-attack: true
+    block-incoming-pvp: true
+  naked-protection:
+    enabled: true
+    drop-on-attack: true
+    block-incoming-pvp: true
+
+messages:
+  boss-bar-format: "<#FB7185><bold>COMBAT</bold> <#9CA3AF>| <#E5E7EB><seconds>s <#9CA3AF>vs <#E5E7EB><opponent>"
+  action-bar-format: "<#FB7185>Combat <#9CA3AF>| <#E5E7EB><seconds>s <#9CA3AF>left"
+  logout-broadcast: "<prefix><#FB7185><player> <#E5E7EB>logged out during combat and was eliminated."
+  ban-message: "<prefix><#FB7185>You are combat-banned for <#E5E7EB><seconds>s <#FB7185>(<reason>)."
+  ban-expired: "<prefix><#5CE65C>Your combat-log ban has expired. Welcome back!"
+  rejoin-staff: "<prefix><#FBBF24><player> <#E5E7EB>rejoined after their combat-log ban expired."
+  rejoin-banned-staff: "<prefix><#FB7185><player> <#E5E7EB>tried to rejoin while combat-banned."
+  command-blocked: "<prefix><#FB7185>You cannot use that command while in combat."
+  command-blocked-specific: "<prefix><#FB7185><restriction> is disabled while in combat."
+  restriction-ender-pearl: "Ender pearls"
+  restriction-chorus-fruit: "Chorus fruit"
+  restriction-elytra: "Elytra flight"
+  restriction-riptide: "Riptide"
+  restriction-flight: "Flight"
+  restriction-gamemode: "Changing gamemode"
+  restriction-teleport: "Teleporting"
+  player-not-found: "<prefix><#FB7185>Player '<player>' is not online."
+  untag-success: "<prefix><#5CE65C>Removed combat tag from <#E5E7EB><player><#5CE65C>."
+  untag-target: "<prefix><#FBBF24>Your combat tag was removed by staff."
+  untag-none: "<prefix><#9CA3AF><player> was not in combat."
+  pvp-enabled: "<prefix><#5CE65C>Global PvP has been enabled by <#E5E7EB><player><#5CE65C>."
+  pvp-disabled: "<prefix><#FB7185>Global PvP has been disabled by <#E5E7EB><player><#FB7185>."
+  pvp-broadcast-enabled: "<prefix><#5CE65C>Global PvP is now <bold>ENABLED</bold><#5CE65C>."
+  pvp-broadcast-disabled: "<prefix><#FB7185>Global PvP is now <bold>DISABLED</bold><#FB7185>."
+  pvp-status-enabled: "<prefix><#5CE65C>Global PvP: <#E5E7EB>ENABLED"
+  pvp-status-disabled: "<prefix><#FB7185>Global PvP: <#E5E7EB>DISABLED"
+  pvp-usage: "<prefix><#FB7185>Usage: <#E5E7EB>/pvp <on|off|toggle|status>"
+  combat-status-header: "<prefix><#5CE65C>Combat status:"
+  combat-status-pvp: "<#9CA3AF> • Global PvP: <#E5E7EB><state>"
+  combat-status-self: "<#9CA3AF> • Your tag: <#E5E7EB><seconds>s remaining <#9CA3AF>(<reason>)"
+  combat-status-self-none: "<#9CA3AF> • Your tag: <#5CE65C>none"
+  combat-status-tagged-count: "<#9CA3AF> • Tagged players: <#E5E7EB><count>"
+  combat-usage: "<prefix><#FB7185>Usage: <#E5E7EB>/melon combat [status|untag <player>|pvp <on|off|toggle>]"
+  newbie-protection: "<prefix><#5CE65C>Newbie protection is active — you cannot be attacked by players until you attack someone."
+  newbie-protection-dropped: "<prefix><#FBBF24>Your newbie protection has ended because you attacked another player."
+  naked-protection: "<prefix><#5CE65C>Naked protection is active until you equip armor or attack another player."

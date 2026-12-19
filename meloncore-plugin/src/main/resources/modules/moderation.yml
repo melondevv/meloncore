@@ -1,0 +1,64 @@
+# ==============================================================================
+# MelonCore Moderation Module
+# Punishments, vanish, inventory inspection, staff tools, chat filter,
+# command blocker, maintenance mode, and Whitelist+.
+# ==============================================================================
+
+schema-version: 1
+enabled: true
+
+punishments:
+  default-ban-reason: "Breaking server rules"
+  default-mute-reason: "Disruptive behavior"
+  default-kick-reason: "Kicked by staff"
+  # When false, meloncore.mod.exempt.bypass must be explicitly attached
+  # (neither OP nor wildcard '*' bypasses it automatically).
+  allow-op-bypass: false
+
+vanish:
+  # Right-click chests/barrels/shulkers for a silent read-only preview while vanished.
+  # Sneak + right-click opens the real container.
+  container-preview: true
+
+chat-filter:
+  enabled: true
+  # Minimum milliseconds between chat messages for non-bypass players.
+  # Set to 0 to disable the anti-spam cooldown.
+  cooldown-millis: 1500
+  blocked-words:
+    - "free-rank"
+    - "free-cash"
+    - "buy-gold"
+
+command-blocker:
+  enabled: true
+  # Root command, namespaced command, or subcommand chain. '*' matches any single token.
+  # Bypass: explicit permission meloncore.mod.cmdblocker.bypass
+  blocked-commands:
+    - "op"
+    - "deop"
+    - "bukkit:op"
+    - "bukkit:deop"
+    - "plugins"
+    - "stop"
+    - "restart"
+
+broadcast:
+  # chat, title, or actionbar
+  default-mode: "chat"
+  title-fade-in-ticks: 10
+  title-stay-ticks: 60
+  title-fade-out-ticks: 10
+
+maintenance:
+  enabled: false
+  kick-message: "<#FB7185>Server is currently under maintenance. Please try again soon."
+
+whitelist-plus:
+  enabled: false
+  kick-message: "<#FB7185>You are not on the whitelist for this server."
+
+inventory:
+  # Save a read-only inventory + ender chest mirror into players/<uuid>.yml on quit
+  # for safe offline /invsee and /endersee snapshots (never modifies vanilla .dat files).
+  save-mirror-on-quit: true

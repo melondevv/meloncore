@@ -1,0 +1,156 @@
+# ==============================================================================
+# MelonCore — Restrictions Module
+# Item/enchantment/potion policy engine, item cooldowns, AFK protection,
+# custom death messages/effects, and drop/XP quality of life.
+# ==============================================================================
+
+schema-version: 1
+enabled: true
+
+bypass:
+  # Bypass permission node. Per-item overrides use <permission>.<material>.
+  permission: meloncore.restrictions.bypass
+  # When false, OP and wildcard (*) grants do NOT bypass unless the exact node
+  # is explicitly attached to the player.
+  allow-op-bypass: false
+
+item-policy:
+  enabled: true
+  # REMOVE = delete item, DROP = drop item on the ground, BLOCK_ONLY = block acquisition/use only
+  ban-action: REMOVE
+  banned-items:
+    - bedrock
+    - barrier
+    - command_block
+    - chain_command_block
+    - repeating_command_block
+    - command_block_minecart
+    - structure_block
+    - structure_void
+    - jigsaw
+    - light
+    - debug_stick
+  # Maximum total count of a material across storage, armor and offhand.
+  limits:
+    ENDER_PEARL: 16
+    TOTEM_OF_UNDYING: 2
+    ENCHANTED_GOLDEN_APPLE: 8
+  enforce-on-join: true
+  # Periodic per-player inventory audit interval in seconds (0 disables periodic audits).
+  audit-interval-seconds: 60
+
+enchantments:
+  enabled: true
+  banned:
+    - binding_curse
+    - vanishing_curse
+  max-levels:
+    sharpness: 5
+    protection: 4
+    fire_protection: 4
+    blast_protection: 4
+    projectile_protection: 4
+    feather_falling: 4
+    unbreaking: 3
+    efficiency: 5
+    power: 5
+    mending: 1
+
+potions:
+  enabled: true
+  banned-types: []
+  banned-effects: []
+  # When true, strong/tier-II potion types and level II custom effects are blocked.
+  ban-tier-two: false
+  apply-to-tipped-arrows: true
+  # Effect key -> duration in seconds applied to freshly brewed potions.
+  duration-overrides: {}
+  # Example:
+  # duration-overrides:
+  #   speed: 180
+  #   strength: 180
+
+cooldowns:
+  enabled: true
+  # Material -> cooldown duration in seconds (fractions allowed).
+  items:
+    ENDER_PEARL: 1.0
+    WIND_CHARGE: 1.0
+    GOLDEN_APPLE: 5.0
+    ENCHANTED_GOLDEN_APPLE: 15.0
+    TOTEM_OF_UNDYING: 30.0
+
+afk:
+  enabled: true
+  timeout-seconds: 300
+  check-interval-seconds: 10
+  announce: false
+  protection:
+    enabled: true
+    block-player-attacks: true
+    block-mob-attacks: true
+
+deaths:
+  enabled: true
+  custom-messages: true
+  hide-invisible-names: true
+  hidden-name: Someone
+  messages:
+    default: "<#E5E7EB><victim> <#9CA3AF>died."
+    by-player: "<#E5E7EB><victim> <#9CA3AF>was slain by <#FB7185><attacker> <#9CA3AF>using <#E5E7EB><weapon><#9CA3AF>."
+    by-mob: "<#E5E7EB><victim> <#9CA3AF>was slain by <#FBBF24><attacker><#9CA3AF>."
+    environmental: "<#E5E7EB><victim> <#9CA3AF>perished (<#9CA3AF><cause><#9CA3AF>)."
+  sound:
+    enabled: true
+    name: ENTITY_PLAYER_DEATH
+    volume: 1.0
+    pitch: 1.0
+  particle:
+    enabled: true
+    type: SOUL
+    count: 20
+
+drops:
+  item-clump:
+    enabled: true
+    radius: 1.5
+    # 0 = use the material's natural max stack size.
+    max-stack-size: 0
+  xp-clump:
+    enabled: true
+    radius: 2.0
+  immortal-death-drops:
+    enabled: true
+    tag: meloncore:death_drop
+  glow-custom-drops:
+    enabled: true
+    custom-item-key: meloncore:custom_item
+
+messages:
+  afk-enabled: "<prefix><#9CA3AF>You are now AFK."
+  afk-disabled: "<prefix><#5CE65C>You are no longer AFK."
+  afk-broadcast-enabled: "<prefix><#FBBF24><player> <#9CA3AF>is now AFK."
+  afk-broadcast-disabled: "<prefix><#5CE65C><player> <#9CA3AF>is no longer AFK."
+  afk-feature-disabled: "<prefix><#FB7185>AFK detection is currently disabled."
+  cooldown: "<prefix><#FB7185>Please wait <#5CE65C><seconds>s <#FB7185>before using <#E5E7EB><item><#FB7185> again."
+  item-blocked: "<prefix><#FB7185>That item is restricted: <#E5E7EB><item><#FB7185>."
+  item-removed: "<prefix><#FB7185>Restricted item removed: <#E5E7EB><item><#FB7185>."
+  item-dropped: "<prefix><#FBBF24>Restricted item dropped: <#E5E7EB><item><#FBBF24>."
+  enchant-blocked: "<prefix><#FB7185>That enchantment is restricted."
+  potion-blocked: "<prefix><#FB7185>That potion is restricted: <#E5E7EB><item><#FB7185>."
+  admin:
+    usage: "<prefix><#FB7185>Usage: <#E5E7EB><usage>"
+    list-header: "<prefix><#5CE65C><bold>Restrictions Summary</bold>"
+    list-items: "<#9CA3AF>Banned items: <#E5E7EB><items>"
+    list-limits: "<#9CA3AF>Item limits: <#E5E7EB><limits>"
+    list-enchants: "<#9CA3AF>Banned enchants: <#E5E7EB><enchants> <#9CA3AF>| Caps: <#E5E7EB><caps>"
+    list-potions: "<#9CA3AF>Banned potions: <#E5E7EB><potions> <#9CA3AF>| Effects: <#E5E7EB><effects> <#9CA3AF>| Tier-II ban: <#E5E7EB><tier>"
+    list-cooldowns: "<#9CA3AF>Cooldowns: <#E5E7EB><cooldowns>"
+    list-afk: "<#9CA3AF>AFK enabled: <#E5E7EB><enabled> <#9CA3AF>| Timeout: <#E5E7EB><timeout>s"
+    updated: "<prefix><#5CE65C>Updated <#E5E7EB><action> <#9CA3AF>for <#E5E7EB><target><#5CE65C>."
+    already: "<prefix><#FBBF24>Already configured: <#E5E7EB><target>"
+    not-found: "<prefix><#FB7185>No matching entry was found for <#E5E7EB><target><#FB7185>."
+    unknown-material: "<prefix><#FB7185>Unknown material: <#E5E7EB><value>"
+    unknown-enchant: "<prefix><#FB7185>Unknown enchantment: <#E5E7EB><value>"
+    invalid-value: "<prefix><#FB7185>Invalid value: <#E5E7EB><value>"
+    error: "<prefix><#FB7185>Configuration error: <#E5E7EB><error>"
