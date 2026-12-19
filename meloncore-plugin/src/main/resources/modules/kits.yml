@@ -1,0 +1,30 @@
+# ==============================================================================
+# MelonCore Kits Module Configuration
+# Player kit templates and cooldowns are stored in data/kits.yml and players/<uuid>.yml
+# ==============================================================================
+
+schema-version: 1
+enabled: true
+
+settings:
+  # DROP_AT_FEET  - deliver what fits and drop remaining items at the player's feet
+  # REJECT_IF_FULL - reject the claim if every item cannot fit in the player's inventory
+  overflow-mode: DROP_AT_FEET
+  # Automatically claim the starter kit the first time a player joins
+  starter-kit-on-first-join: true
+  # Kit id claimed automatically on first join
+  starter-kit: starter
+
+defaults:
+  # Default icon material for newly created kits
+  icon: CHEST
+  # Default cooldown in seconds for newly created kits (0 disables cooldown)
+  cooldown-seconds: 3600
+  # Whether newly created kits require meloncore.kit.<id> (or meloncore.kit.all)
+  permission-required: true
+
+limits:
+  # Maximum number of items stored per kit (1-45)
+  max-items-per-kit: 45
+  # Maximum number of kits that can exist at once (1-1000)
+  max-kits: 100

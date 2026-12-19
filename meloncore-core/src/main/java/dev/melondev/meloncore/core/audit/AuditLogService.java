@@ -75,24 +75,31 @@ public class AuditLogService implements AutoCloseable {
                 + " | target=" + entry.target()
                 + " | details=" + entry.details() + "\n";
 
-        writerExecutor.execute(() -> {
-            try {
-                Files.createDirectories(logsDir);
-                Path file = logsDir.resolve("audit-" + LocalDate.now(ZoneOffset.UTC) + ".log");
-                Files.writeString(file, line, StandardCharsets.UTF_8,
-                        StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-            } catch (IOException ex) {
-                logger.log(Level.WARNING, "[MelonCore/Audit] Failed writing audit log entry", ex);
-            }
-        });
+        if (writerExecutor.isShutdown()) {
+            return;
+        }
+        try {
+            writerExecutor.execute(() -> {
+                try {
+                    Files.createDirectories(logsDir);
+                    Path file = logsDir.resolve("audit-" + LocalDate.now(ZoneOffset.UTC) + ".log");
+                    Files.writeString(file, line, StandardCharsets.UTF_8,
+                            StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                } catch (IOException ex) {
+                    logger.log(Level.WARNING, "[MelonCore/Audit] Failed writing audit log entry", ex);
+                }
 
-        Consumer<AuditEntry> sink = externalSink;
-        if (sink != null) {
-            try {
-                sink.accept(entry);
-            } catch (Throwable ignored) {
-                // External bridge failure must never break auditing
-            }
+                Consumer<AuditEntry> sink = externalSink;
+                if (sink != null) {
+                    try {
+                        sink.accept(entry);
+                    } catch (Throwable ignored) {
+                        // External bridge failure must never break auditing
+                    }
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // Shutdown race; entry already captured in memory ring buffer
         }
     }
 

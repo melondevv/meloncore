@@ -103,10 +103,11 @@ public class ConfigManager {
 
         YamlConfiguration candidateGlobal;
         try {
+            fileStore.awaitPath(globalConfigPath(), 5, java.util.concurrent.TimeUnit.SECONDS);
             candidateGlobal = fileStore.parseStrict(globalConfigPath());
             validateGlobal(candidateGlobal, result);
-        } catch (IOException | InvalidConfigurationException ex) {
-            result.error("[config.yml] Invalid YAML syntax: " + ex.getMessage());
+        } catch (Throwable ex) {
+            result.error("[config.yml] Invalid YAML or validation error: " + ex.getMessage());
             return result;
         }
 
@@ -122,6 +123,7 @@ public class ConfigManager {
                 }
             }
             try {
+                fileStore.awaitPath(path, 5, java.util.concurrent.TimeUnit.SECONDS);
                 YamlConfiguration candidate = fileStore.parseStrict(path);
                 if (!candidate.isBoolean("enabled")) {
                     result.error("[modules/" + id + ".yml] Key 'enabled' must be a boolean (true/false).");
@@ -132,8 +134,8 @@ public class ConfigManager {
                     result.merge("modules/" + id + ".yml", validator.apply(candidate));
                 }
                 stagedModules.put(id, candidate);
-            } catch (IOException | InvalidConfigurationException ex) {
-                result.error("[modules/" + id + ".yml] Invalid YAML syntax: " + ex.getMessage());
+            } catch (Throwable ex) {
+                result.error("[modules/" + id + ".yml] Invalid YAML or validation error: " + ex.getMessage());
             }
         }
 
@@ -171,6 +173,7 @@ public class ConfigManager {
 
         moduleConfigs.put(moduleId, copy);
         fileStore.saveAsync(moduleConfigPath(moduleId), copy);
+        fileStore.awaitPath(moduleConfigPath(moduleId), 5, java.util.concurrent.TimeUnit.SECONDS);
         return result;
     }
 
@@ -184,6 +187,7 @@ public class ConfigManager {
         }
         this.globalConfig = copy;
         fileStore.saveAsync(globalConfigPath(), copy);
+        fileStore.awaitPath(globalConfigPath(), 5, java.util.concurrent.TimeUnit.SECONDS);
         return result;
     }
 

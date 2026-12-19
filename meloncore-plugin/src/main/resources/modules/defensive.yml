@@ -1,0 +1,104 @@
+# ==============================================================================
+# MelonCore Defensive Module (MOD-08B)
+# Honest, scoped protections using pure Paper API. No raw Netty/NMS codecs,
+# no client camera-state claims, and no automatic edits to server config files.
+# ==============================================================================
+schema-version: 1
+enabled: true
+
+alerts:
+  # Minimum interval between identical staff alerts per (check + player) in ms.
+  cooldown-ms: 5000
+
+permissions:
+  # When false (default), OP status and '*' do NOT bypass defensive checks.
+  # Grant the explicit node (e.g. meloncore.defensive.freecam.bypass) instead.
+  allow-op-bypass: false
+
+anti-freecam:
+  # Server-side line-of-sight interaction gating. This is a scoped server-side
+  # proxy only; the server can never observe a client's actual camera state.
+  enabled: true
+  # LENIENT: allow one occluding block on the center ray.
+  # NORMAL:  clear sight to the target center or one of its face/corner samples.
+  # STRICT:  clear sight to the target center only.
+  strictness: NORMAL
+  max-distance: 6.5
+  check-block-break: true
+  check-block-place: true
+  check-container-interact: true
+  check-melee-attack: true
+
+anti-xray:
+  # Read-only auditor for Paper's native Anti-Xray settings.
+  auditor-enabled: true
+  # Relative to the server root directory. Never written or modified by MelonCore.
+  world-defaults-path: config/paper-world-defaults.yml
+  # Advisory suspicious ore-vein-rate alerting only: never auto-bans or kicks.
+  ore-rate:
+    enabled: true
+    window-seconds: 60
+    alert-threshold: 6
+    alert-cooldown-ms: 30000
+    tracked-materials:
+      - diamond_ore
+      - deepslate_diamond_ore
+      - ancient_debris
+
+anti-esp:
+  # Native Paper visibility (Player#hidePlayer / Player#hideEntity).
+  enabled: true
+  hide-spectators: true
+  hide-invisible-entities: true
+  # Consumed by the optional ProtocolLib bridge through IndicatorMaskingConfig.
+  # ProtocolLib is never required; core Anti-ESP works natively without it.
+  mask-health: true
+  mask-absorption: true
+  mask-equipment: true
+
+breach-guard:
+  # Rejects attacks arriving shortly after a hotbar swap that changed weapon
+  # material/enchantment attributes (for example Breach mace swaps).
+  enabled: true
+  swap-window-ms: 80
+  # CANCEL or ALERT_ONLY
+  mode: CANCEL
+
+anti-draining:
+  # Prevents scooping fluid blocks recently placed by another player.
+  enabled: true
+  protect-window-ms: 30000
+  max-tracked-blocks: 4096
+
+tripwire-guard:
+  # Rate-limits rapid tripwire / tripwire-hook break and disarm loops.
+  enabled: true
+  window-ms: 1000
+  max-disarms-per-window: 2
+
+anti-alt:
+  # Privacy-first: only a salted HMAC-SHA256 hash of the IP is stored in
+  # data/anti-alt.yml; raw IP addresses are never persisted.
+  enabled: true
+  max-accounts-per-ip: 3
+  # true = alert staff only; false = block the joining account beyond the cap.
+  alert-only: true
+  exempt-uuids: []
+  exempt-ip-hashes: []
+
+seed-guard:
+  # Blocks /seed, /locate and /locatebiome (and namespaced/execute-wrapped forms)
+  # for players without the explicit meloncore.defensive.seed.bypass node.
+  enabled: true
+  blocked-commands:
+    - seed
+    - locate
+    - locatebiome
+
+xaero-advisory:
+  # Client-cooperative advisory only: sends Xaero's documented invisible system
+  # chat fair-play markers on join. Compatible Xaero mods may honor them and
+  # modified clients can ignore them; this is not an anti-cheat guarantee.
+  enabled: true
+  fair-play: true
+  disable-minimap: false

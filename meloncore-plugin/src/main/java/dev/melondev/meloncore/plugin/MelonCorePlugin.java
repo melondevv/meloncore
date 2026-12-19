@@ -25,7 +25,10 @@ import dev.melondev.meloncore.core.wizard.MetricsService;
 import dev.melondev.meloncore.core.wizard.SetupWizardService;
 import dev.melondev.meloncore.core.wizard.UpdateChecker;
 import dev.melondev.meloncore.integrations.IntegrationManager;
+import dev.melondev.meloncore.integrations.worldguard.WorldGuardRegionService;
 import dev.melondev.meloncore.modules.ModuleCatalog;
+import dev.melondev.meloncore.modules.combat.RegionBarrierProvider;
+import dev.melondev.meloncore.plugin.menu.DashboardNavigationFacade;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -37,8 +40,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
@@ -64,6 +69,7 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
     private ModuleManager moduleManager;
     private IntegrationManager integrations;
     private SetupWizardService setupWizard;
+    private DashboardNavigationFacade dashboards;
     private UpdateChecker updateChecker;
     private MetricsService metrics;
     private MelonCoreApiImpl api;
@@ -94,8 +100,12 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
             moduleManager.register(module);
         }
 
+        Set<String> allConfigFiles = new LinkedHashSet<>(moduleManager.moduleIds());
+        allConfigFiles.add("gui");
+        allConfigFiles.add("integrations");
+
         try {
-            configManager.loadInitial(java.util.Set.copyOf(moduleManager.moduleIds()));
+            configManager.loadInitial(allConfigFiles);
             messages.load();
         } catch (IOException ex) {
             getLogger().log(Level.SEVERE, "[MelonCore] Fatal error initializing configuration files", ex);
@@ -104,19 +114,27 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
         }
 
         backups.setMaxBackups(configManager.globalConfig().getInt("storage.max-backups", 10));
+        playerData.setMaxCachedEntries(configManager.globalConfig().getInt("storage.player-cache-limit", 500));
 
         getServer().getPluginManager().registerEvents(gui, this);
         getServer().getPluginManager().registerEvents(chatInput, this);
         getServer().getPluginManager().registerEvents(this, this);
 
         this.setupWizard = new SetupWizardService(configManager, moduleManager, messages, gui, auditLog);
+        this.integrations = new IntegrationManager(this, configManager, permissions, auditLog, services, getLogger());
+        this.dashboards = new DashboardNavigationFacade(
+                gui, messages, permissions, configManager, moduleManager, auditLog,
+                setupWizard, services, integrations::activeIntegrations
+        );
+
+        commands.setRootPlayerHandler(dashboards::openPlayerDashboard);
         registerCoreSubCommands();
         commands.bindRootCommand();
 
         moduleManager.enableAll();
 
-        this.integrations = new IntegrationManager(this, configManager, permissions, auditLog, services, getLogger());
         integrations.initializeAll();
+        wireOptionalWorldGuardBarrier();
 
         String version = getPluginMeta().getVersion();
         this.api = new MelonCoreApiImpl(version, scheduler, moduleManager, services);
@@ -133,6 +151,22 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
         getLogger().info("[MelonCore] v" + version + " enabled in " + elapsedMs + "ms"
                 + " (platform=" + (scheduler.isFolia() ? "Folia" : "Paper/Purpur")
                 + ", modules=" + moduleManager.moduleIds().size() + ").");
+    }
+
+    private void wireOptionalWorldGuardBarrier() {
+        services.find(WorldGuardRegionService.class).ifPresent(wg -> {
+            services.register(RegionBarrierProvider.class, (player, from, destination) -> {
+                if (destination == null) {
+                    return false;
+                }
+                String blockedRegion = configManager.moduleConfig("combat")
+                        .getString("restrictions.worldguard-barrier-region", "");
+                if (blockedRegion == null || blockedRegion.isBlank()) {
+                    return false;
+                }
+                return wg.isInRegion(destination, blockedRegion);
+            });
+        });
     }
 
     @Override
@@ -174,10 +208,13 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
         getLogger().info("[MelonCore] Disabled cleanly.");
     }
 
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
     public void onPlayerQuit(PlayerQuitEvent event) {
         if (cooldowns != null) {
             cooldowns.clearAllForPlayer(event.getPlayer().getUniqueId());
+        }
+        if (dashboards != null) {
+            dashboards.clearPlayerState(event.getPlayer().getUniqueId());
         }
         if (playerData != null) {
             playerData.saveAndEvict(event.getPlayer().getUniqueId());
@@ -193,6 +230,48 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
     }
 
     private void registerCoreSubCommands() {
+        commands.registerSubCommand(new MelonSubCommand() {
+            @Override public String name() { return "menu"; }
+            @Override public List<String> aliases() { return List.of("dashboard", "gui"); }
+            @Override public String description() { return "Open the MelonCore player dashboard"; }
+            @Override public String usage() { return "/melon menu"; }
+            @Override public String permission() { return "meloncore.menu.player"; }
+            @Override public boolean playerOnly() { return true; }
+
+            @Override
+            public void execute(CommandSender sender, String label, String[] args) {
+                dashboards.openPlayerDashboard((Player) sender);
+            }
+        });
+
+        commands.registerSubCommand(new MelonSubCommand() {
+            @Override public String name() { return "staff"; }
+            @Override public List<String> aliases() { return List.of("mod"); }
+            @Override public String description() { return "Open the MelonCore staff moderation dashboard"; }
+            @Override public String usage() { return "/melon staff"; }
+            @Override public String permission() { return "meloncore.staff.gui"; }
+            @Override public boolean playerOnly() { return true; }
+
+            @Override
+            public void execute(CommandSender sender, String label, String[] args) {
+                dashboards.openStaffDashboard((Player) sender);
+            }
+        });
+
+        commands.registerSubCommand(new MelonSubCommand() {
+            @Override public String name() { return "admin"; }
+            @Override public List<String> aliases() { return List.of("settings"); }
+            @Override public String description() { return "Open the MelonCore administrator dashboard"; }
+            @Override public String usage() { return "/melon admin"; }
+            @Override public String permission() { return "meloncore.admin.gui"; }
+            @Override public boolean playerOnly() { return true; }
+
+            @Override
+            public void execute(CommandSender sender, String label, String[] args) {
+                dashboards.openAdminDashboard((Player) sender);
+            }
+        });
+
         commands.registerSubCommand(new MelonSubCommand() {
             @Override public String name() { return "reload"; }
             @Override public String description() { return "Validate and hot-reload all MelonCore YAML configurations"; }
@@ -210,7 +289,10 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
                     return;
                 }
                 try {
+                    backups.setMaxBackups(configManager.globalConfig().getInt("storage.max-backups", 10));
+                    playerData.setMaxCachedEntries(configManager.globalConfig().getInt("storage.player-cache-limit", 500));
                     messages.load();
+                    dashboards.reloadGuiConfig();
                 } catch (IOException ex) {
                     getLogger().log(Level.WARNING, "[MelonCore] Failed reloading messages.yml", ex);
                 }
@@ -318,4 +400,5 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
     public PlatformScheduler platformScheduler() { return scheduler; }
     public SetupWizardService setupWizardService() { return setupWizard; }
     public IntegrationManager integrationManager() { return integrations; }
+    public DashboardNavigationFacade dashboards() { return dashboards; }
 }

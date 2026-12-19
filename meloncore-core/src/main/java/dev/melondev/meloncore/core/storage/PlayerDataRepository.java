@@ -12,13 +12,16 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
  * Per-UUID player YAML repository stored under {@code plugins/MelonCore/players/<uuid>.yml}.
- * Enforces UUID identity, bounded in-memory caching, atomic per-player serialized async saves,
- * and clean eviction on quit/shutdown.
+ * Enforces UUID identity, bounded LRU-approximated caching (never mutating the map inside
+ * {@code computeIfAbsent}), write-fence coherence across eviction/reloads, atomic serialized
+ * async saves, and thread-safe synchronized reads/mutations.
  */
 public class PlayerDataRepository {
 
@@ -28,13 +31,23 @@ public class PlayerDataRepository {
     private final YamlFileStore fileStore;
     private final MigrationRegistry migrationRegistry;
     private final Map<UUID, YamlConfiguration> cache = new ConcurrentHashMap<>();
-    private final int maxCachedEntries;
+    private final Map<UUID, Long> lastAccessNanos = new ConcurrentHashMap<>();
+    private volatile int maxCachedEntries;
 
     public PlayerDataRepository(Path playersDir, YamlFileStore fileStore, MigrationRegistry migrationRegistry, int maxCachedEntries) {
         this.playersDir = Objects.requireNonNull(playersDir, "playersDir").toAbsolutePath().normalize();
         this.fileStore = Objects.requireNonNull(fileStore, "fileStore");
         this.migrationRegistry = Objects.requireNonNull(migrationRegistry, "migrationRegistry");
         this.maxCachedEntries = Math.max(64, maxCachedEntries);
+    }
+
+    public void setMaxCachedEntries(int maxCachedEntries) {
+        this.maxCachedEntries = Math.max(64, maxCachedEntries);
+        evictIfNeeded();
+    }
+
+    public int maxCachedEntries() {
+        return maxCachedEntries;
     }
 
     public Path fileFor(UUID playerId) {
@@ -44,18 +57,41 @@ public class PlayerDataRepository {
 
     public YamlConfiguration getOrLoad(UUID playerId) {
         Objects.requireNonNull(playerId, "playerId");
-        return cache.computeIfAbsent(playerId, id -> {
-            evictIfNeeded();
-            Path path = fileFor(id);
-            YamlConfiguration yaml = fileStore.loadSafe(path);
-            if (!yaml.contains("schema-version")) {
-                yaml.set("schema-version", CURRENT_SCHEMA_VERSION);
-                yaml.set("uuid", id.toString());
-            } else {
-                migrationRegistry.migrateIfNeeded("player", id + ".yml", yaml, CURRENT_SCHEMA_VERSION, false);
-            }
-            return yaml;
-        });
+        YamlConfiguration existing = cache.get(playerId);
+        if (existing != null) {
+            lastAccessNanos.put(playerId, System.nanoTime());
+            return existing;
+        }
+
+        evictIfNeeded();
+
+        // Ensure any in-flight async save for this UUID has landed on disk before reloading
+        Path path = fileFor(playerId);
+        fileStore.awaitPath(path, 5, TimeUnit.SECONDS);
+
+        YamlConfiguration loaded = fileStore.loadSafe(path);
+        if (!loaded.contains("schema-version")) {
+            loaded.set("schema-version", CURRENT_SCHEMA_VERSION);
+            loaded.set("uuid", playerId.toString());
+        } else {
+            migrationRegistry.migrateIfNeeded("player", playerId + ".yml", loaded, CURRENT_SCHEMA_VERSION, false);
+        }
+
+        YamlConfiguration raced = cache.putIfAbsent(playerId, loaded);
+        lastAccessNanos.put(playerId, System.nanoTime());
+        return raced != null ? raced : loaded;
+    }
+
+    /**
+     * Thread-safely reads from a player's YAML document under the same per-document lock used by writers.
+     */
+    public <T> T read(UUID playerId, Function<YamlConfiguration, T> reader) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(reader, "reader");
+        YamlConfiguration yaml = getOrLoad(playerId);
+        synchronized (yaml) {
+            return reader.apply(yaml);
+        }
     }
 
     /**
@@ -85,15 +121,25 @@ public class PlayerDataRepository {
         }
     }
 
+    /**
+     * Enqueues the final atomic save into {@link YamlFileStore} first, then removes the cache entry.
+     * Because {@link #getOrLoad(UUID)} always awaits any in-flight path write before reading disk,
+     * an immediate reload after eviction is strictly linearizable and can never read stale YAML.
+     */
     public CompletableFuture<Void> saveAndEvict(UUID playerId) {
-        YamlConfiguration yaml = cache.remove(playerId);
+        YamlConfiguration yaml = cache.get(playerId);
         if (yaml == null) {
+            lastAccessNanos.remove(playerId);
             return CompletableFuture.completedFuture(null);
         }
+        CompletableFuture<Void> writeFuture;
         synchronized (yaml) {
             yaml.set("updated-at", Instant.now().toString());
-            return fileStore.saveAsync(fileFor(playerId), yaml);
+            writeFuture = fileStore.saveAsync(fileFor(playerId), yaml);
         }
+        cache.remove(playerId, yaml);
+        lastAccessNanos.remove(playerId);
+        return writeFuture;
     }
 
     public void saveAllCached() {
@@ -132,10 +178,26 @@ public class PlayerDataRepository {
     }
 
     private void evictIfNeeded() {
-        if (cache.size() >= maxCachedEntries) {
-            UUID oldest = cache.keySet().iterator().next();
-            if (oldest != null) {
-                saveAndEvict(oldest);
+        int limit = maxCachedEntries;
+        while (cache.size() >= limit) {
+            UUID lruKey = null;
+            long oldestTs = Long.MAX_VALUE;
+            for (UUID candidate : cache.keySet()) {
+                long ts = lastAccessNanos.getOrDefault(candidate, 0L);
+                if (ts < oldestTs) {
+                    oldestTs = ts;
+                    lruKey = candidate;
+                }
+            }
+            if (lruKey == null) {
+                break;
+            }
+            YamlConfiguration removed = cache.remove(lruKey);
+            lastAccessNanos.remove(lruKey);
+            if (removed != null) {
+                synchronized (removed) {
+                    fileStore.saveAsync(fileFor(lruKey), removed);
+                }
             }
         }
     }

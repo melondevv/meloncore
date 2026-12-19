@@ -101,13 +101,22 @@ public class ModuleManager {
                     module.onReload(configManager.moduleConfig(id));
                     reloaded.add(id);
                 } else if (shouldEnable) {
-                    module.onEnable(ctx);
-                    states.put(id, ModuleState.ENABLED);
-                    reloaded.add(id);
+                    try {
+                        module.onEnable(ctx);
+                        states.put(id, ModuleState.ENABLED);
+                        reloaded.add(id);
+                    } catch (Throwable enableEx) {
+                        ctx.cleanupOwnedResources();
+                        states.put(id, ModuleState.FAILED);
+                        throw enableEx;
+                    }
                 } else if (current == ModuleState.ENABLED) {
-                    module.onDisable();
-                    ctx.cleanupOwnedResources();
-                    states.put(id, ModuleState.DISABLED);
+                    try {
+                        module.onDisable();
+                    } finally {
+                        ctx.cleanupOwnedResources();
+                        states.put(id, ModuleState.DISABLED);
+                    }
                     reloaded.add(id);
                 }
             } catch (Throwable ex) {
@@ -132,11 +141,17 @@ public class ModuleManager {
                     module.onDisable();
                 } catch (Throwable ex) {
                     logger.log(Level.SEVERE, "[MelonCore] Error disabling module '" + id + "'", ex);
+                } finally {
+                    ModuleContext ctx = contexts.get(id);
+                    if (ctx != null) {
+                        ctx.cleanupOwnedResources();
+                    }
                 }
-            }
-            ModuleContext ctx = contexts.get(id);
-            if (ctx != null) {
-                ctx.cleanupOwnedResources();
+            } else {
+                ModuleContext ctx = contexts.get(id);
+                if (ctx != null) {
+                    ctx.cleanupOwnedResources();
+                }
             }
             states.put(id, ModuleState.DISABLED);
         }

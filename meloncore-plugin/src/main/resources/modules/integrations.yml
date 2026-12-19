@@ -1,0 +1,37 @@
+# MelonCore — Optional Integrations Configuration
+# Every third-party bridge is strictly optional; MelonCore runs completely
+# without any of these plugins installed. Set enabled: false per bridge to
+# prevent its classloader hook from being loaded even when the plugin exists.
+schema-version: 1
+enabled: true
+
+integrations:
+  luckperms:
+    # Registers LuckPerms prefix and primary-group metadata providers.
+    enabled: true
+
+  placeholderapi:
+    # Registers the %meloncore_*% PlaceholderExpansion.
+    enabled: true
+
+  miniplaceholders:
+    # Registers <meloncore_*> MiniMessage audience tags.
+    enabled: true
+
+  worldguard:
+    # Exposes WorldGuardRegionService for optional region checks.
+    enabled: true
+
+  worldedit:
+    # Exposes WorldEditSelectionService for optional selection bounds lookup.
+    enabled: true
+
+  discordsrv:
+    # Reflective staff audit forwarding to a Discord text channel.
+    enabled: true
+    # Discord text channel id (leave blank to keep audit forwarding disabled).
+    audit-channel: ""
+
+  protocollib:
+    # Reflective ProtocolLib detection exposing ProtocolLibStatus.
+    enabled: true

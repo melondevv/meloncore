@@ -1,0 +1,43 @@
+# ==============================================================================
+# MelonCore Teleport Module (modules/teleport.yml)
+# Homes, TPA requests, random teleport, spawn, warps, and /back.
+# ==============================================================================
+
+schema-version: 1
+enabled: true
+
+homes:
+  # Maximum homes per player (1-1000).
+  # Players with the explicit 'meloncore.home.unlimited' permission bypass this limit.
+  max: 3
+  # Worlds where /sethome is blocked.
+  blocked-worlds:
+    - world_the_end
+
+tpa:
+  # Seconds before a TPA request expires (1-3600).
+  expiry-seconds: 60
+
+teleport:
+  # Warmup delay in seconds before any teleport (0-60, 0 = instant).
+  warmup-seconds: 3
+  # Moving more than this many blocks cancels the warmup (0.05-10.0).
+  cancel-move-distance: 0.3
+  # Reject teleports from players tagged in combat (when the combat module is active).
+  block-in-combat: true
+
+rtp:
+  # Worlds where /rtp is allowed. Use '*' to allow every world, or [] to allow all.
+  worlds:
+    - world
+  # Minimum and maximum random radius from the world spawn (0-30000, max > min).
+  min-radius: 250
+  max-radius: 2500
+  # Per-player /rtp cooldown in seconds (0-86400).
+  cooldown-seconds: 30
+  # Maximum random locations inspected before giving up (1-128).
+  max-attempts: 32
+
+spawn:
+  # Also send respawning players to /spawn location (requires /setspawn first).
+  respawn-at-spawn: false

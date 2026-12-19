@@ -1,0 +1,117 @@
+# ==============================================================================
+# MelonCore — smp-world module
+# SMP start/grace period, world border, dimension locks, explosion rules,
+# one-player sleep, villager protection/restock, and natural spawn filters.
+# Dark charcoal (#1B1F24) and melon-green (#5CE65C) MelonDev.shop theme.
+# ==============================================================================
+
+schema-version: 1
+enabled: true
+
+# ------------------------------------------------------------------------------
+# SMP START / GRACE PERIOD (/melon smp start [grace-minutes] [border-from]
+# [border-to] [expand-seconds], /melon smp stopgrace)
+# Permission: meloncore.smp.start
+# State survives restarts in data/world-state.yml.
+# ------------------------------------------------------------------------------
+grace:
+  # Grace length used when /melon smp start is run without a grace-minutes arg.
+  default-minutes: 60
+  # Allowed bounds for command arguments and GUI defaults (1 minute .. 7 days).
+  min-minutes: 1
+  max-minutes: 10080
+  # pvp-only: only player-versus-player damage is cancelled during grace.
+  # all: every damage source is cancelled for players during grace.
+  protection-mode: "pvp-only"
+  # Countdown announcements (seconds remaining) broadcast to online players.
+  announce-at-seconds:
+    - 300
+    - 60
+    - 30
+    - 10
+    - 5
+    - 4
+    - 3
+    - 2
+    - 1
+
+# ------------------------------------------------------------------------------
+# WORLD BORDER (applied smoothly by /melon smp start and managed in /melon world)
+# ------------------------------------------------------------------------------
+border:
+  # Primary SMP world; falls back to the first normal world if not loaded.
+  world-name: "world"
+  # Default starting and target border sizes (diameter in blocks).
+  default-from: 200.0
+  default-to: 2000.0
+  # Default duration for smooth border expansion (0 = instant).
+  default-expand-seconds: 300
+  # Safe bounds for border sizes.
+  min-size: 1.0
+  max-size: 59999968.0
+  # Amount added/removed by the GUI shrink/expand quick controls.
+  step: 250.0
+  # Size applied by the GUI reset control.
+  reset-size: 2000.0
+
+# ------------------------------------------------------------------------------
+# DIMENSION LOCKS (Nether / End)
+# Explicit non-OP bypass node: meloncore.world.dimension.bypass
+# When allow-op-bypass is false, OP and wildcard '*' grants do NOT bypass locks.
+# ------------------------------------------------------------------------------
+dimensions:
+  nether-enabled: true
+  end-enabled: true
+  allow-op-bypass: false
+
+# ------------------------------------------------------------------------------
+# PER-WORLD EXPLOSIONS & TERRAIN GRIEF
+# Set an explosion type to false to cancel that explosion in matching worlds.
+# Global defaults apply unless overridden under worlds.<world-name>.
+# ------------------------------------------------------------------------------
+explosions:
+  # Global terrain-grief toggle: when false, explosions never break blocks
+  # (entity damage still occurs unless the explosion type is disabled).
+  terrain-grief: true
+  defaults:
+    end-crystal: true
+    respawn-anchor: true
+    bed: true
+    tnt-minecart: true
+    tnt: true
+    creeper: true
+  worlds: {}
+  # Example per-world overrides:
+  # worlds:
+  #   world_nether:
+  #     tnt: false
+  #     creeper: false
+
+# ------------------------------------------------------------------------------
+# ONE-PLAYER SLEEP / NIGHT SKIP
+# Triggered from PlayerBedEnterEvent and applied via the global scheduler.
+# ------------------------------------------------------------------------------
+sleep:
+  enabled: true
+  # single: any one sleeping player skips night.
+  # percentage: at least sleep.percentage of players in that world must sleep.
+  mode: "single"
+  # Required percentage (1-100) when mode is "percentage".
+  percentage: 50
+
+# ------------------------------------------------------------------------------
+# VILLAGER & MOB CONTROLS
+# ------------------------------------------------------------------------------
+villagers:
+  # off: default vanilla behavior.
+  # except-zombies: only zombies/zombie variants can damage villagers.
+  # all: villagers are immortal to damage.
+  protection-mode: "off"
+  # Instantly reset villager trade uses when a merchant inventory opens.
+  instant-restock: false
+
+spawns:
+  # Filters only NATURAL spawns; spawn eggs, breeding, commands, spawners and
+  # other non-natural spawn reasons are never blocked.
+  block-natural-hostiles: false
+  block-natural-animals: false

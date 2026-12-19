@@ -44,6 +44,24 @@ public final class StorageMenu extends MelonMenu {
         return rawSlot >= 0 && rawSlot < 45;
     }
 
+    /**
+     * Template-safe mode (enabled by default for kit/recipe template editors) prevents extracting
+     * pre-populated template items into the editor's personal inventory (eliminating item duplication).
+     */
+    public boolean isTemplateSafeMode() {
+        return true;
+    }
+
+    public int firstEmptyEditableSlot(Inventory inventory) {
+        for (int i = 0; i < 45; i++) {
+            ItemStack item = inventory.getItem(i);
+            if (item == null || item.getType().isAir()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     @Override
     protected void populate(Player viewer, Inventory inventory) {
         for (int i = 0; i < Math.min(45, initialItems.size()); i++) {

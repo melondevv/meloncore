@@ -48,8 +48,8 @@ public final class ModuleContext {
     private final ServiceRegistry services;
     private final Logger logger;
 
-    private final List<Listener> ownedListeners = new ArrayList<>();
-    private final List<ScheduledHandle> ownedTasks = new ArrayList<>();
+    private final java.util.Set<Listener> ownedListeners = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final java.util.Set<ScheduledHandle> ownedTasks = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public ModuleContext(
             String moduleId,
@@ -118,7 +118,8 @@ public final class ModuleContext {
     }
 
     public ScheduledHandle track(ScheduledHandle handle) {
-        if (handle != null) {
+        ownedTasks.removeIf(ScheduledHandle::isCancelled);
+        if (handle != null && !handle.isCancelled()) {
             ownedTasks.add(handle);
         }
         return handle;

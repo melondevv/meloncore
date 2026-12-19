@@ -116,6 +116,15 @@ public class GuiEngine implements Listener {
 
         // Controlled StorageMenu editable slot path
         if (clickedTop && menu.isEditableSlot(rawSlot)) {
+            if (menu instanceof StorageMenu storageMenu && storageMenu.isTemplateSafeMode()) {
+                event.setCancelled(true);
+                org.bukkit.inventory.ItemStack cursor = event.getCursor();
+                if (cursor != null && !cursor.getType().isAir()) {
+                    top.setItem(rawSlot, cursor.clone());
+                } else {
+                    top.setItem(rawSlot, null);
+                }
+            }
             return;
         }
 
@@ -126,8 +135,25 @@ public class GuiEngine implements Listener {
                     || event.getClick() == ClickType.DOUBLE_CLICK
                     || event.getClick() == ClickType.NUMBER_KEY
                     || event.getClick() == ClickType.SWAP_OFFHAND) {
-                if (!hasEditableSlots(menu, topSize)) {
+                if (menu instanceof StorageMenu storageMenu && storageMenu.isTemplateSafeMode()) {
                     event.setCancelled(true);
+                    if (event.isShiftClick()) {
+                        org.bukkit.inventory.ItemStack current = event.getCurrentItem();
+                        if (current != null && !current.getType().isAir()) {
+                            int freeSlot = storageMenu.firstEmptyEditableSlot(top);
+                            if (freeSlot >= 0) {
+                                top.setItem(freeSlot, current.clone());
+                            }
+                        }
+                    }
+                } else if (!hasEditableSlots(menu, topSize)) {
+                    event.setCancelled(true);
+                } else if (event.isShiftClick()) {
+                    // Ensure shift-click never spills into locked control-bar slots
+                    int freeSlot = firstEmptyEditableSlot(menu, top, topSize);
+                    if (freeSlot < 0) {
+                        event.setCancelled(true);
+                    }
                 }
             }
             return;
@@ -156,9 +182,32 @@ public class GuiEngine implements Listener {
         if (!(top.getHolder() instanceof MelonMenuHolder holder)) {
             return;
         }
+        HumanEntity who = event.getWhoClicked();
+        if (!(who instanceof Player player)) {
+            event.setCancelled(true);
+            return;
+        }
+        UUID expectedSession = activeSessions.get(player.getUniqueId());
+        if (!holder.viewerId().equals(player.getUniqueId())
+                || expectedSession == null
+                || !expectedSession.equals(holder.sessionId())) {
+            event.setCancelled(true);
+            scheduler.runEntity(player, player::closeInventory);
+            return;
+        }
+        MelonMenu menu = holder.menu();
+        if (!menu.requiredPermission().isEmpty() && !permissions.has(player, menu.requiredPermission())) {
+            event.setCancelled(true);
+            scheduler.runEntity(player, player::closeInventory);
+            return;
+        }
+        if (menu instanceof StorageMenu storageMenu && storageMenu.isTemplateSafeMode()) {
+            event.setCancelled(true);
+            return;
+        }
         int topSize = top.getSize();
         for (int rawSlot : event.getRawSlots()) {
-            if (rawSlot < topSize && !holder.menu().isEditableSlot(rawSlot)) {
+            if (rawSlot < topSize && !menu.isEditableSlot(rawSlot)) {
                 event.setCancelled(true);
                 return;
             }
@@ -201,5 +250,17 @@ public class GuiEngine implements Listener {
             }
         }
         return false;
+    }
+
+    private static int firstEmptyEditableSlot(MelonMenu menu, Inventory top, int size) {
+        for (int i = 0; i < size; i++) {
+            if (menu.isEditableSlot(i)) {
+                org.bukkit.inventory.ItemStack stack = top.getItem(i);
+                if (stack == null || stack.getType().isAir()) {
+                    return i;
+                }
+            }
+        }
+        return -1;
     }
 }

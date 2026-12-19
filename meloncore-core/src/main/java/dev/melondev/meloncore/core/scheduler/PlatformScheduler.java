@@ -13,10 +13,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Folia-native scheduler abstraction using Paper's GlobalRegionScheduler, RegionScheduler,
- * EntityScheduler, and AsyncScheduler. Prohibits legacy BukkitScheduler usage across all modules.
+ * EntityScheduler, and AsyncScheduler. Automatically prunes completed one-shot handles so
+ * long-running servers never accumulate handle/closure leaks.
  */
 public class PlatformScheduler {
 
@@ -44,46 +46,61 @@ public class PlatformScheduler {
 
     public ScheduledHandle runGlobal(Runnable task) {
         Objects.requireNonNull(task, "task");
-        return track(Bukkit.getGlobalRegionScheduler().run(plugin, ignored -> task.run()));
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask raw = Bukkit.getGlobalRegionScheduler().run(plugin, ignored -> runOneShot(task, ref));
+        return trackOneShot(raw, ref);
     }
 
     public ScheduledHandle runGlobalDelayed(Runnable task, long delayTicks) {
         Objects.requireNonNull(task, "task");
         long safeDelay = Math.max(1L, delayTicks);
-        return track(Bukkit.getGlobalRegionScheduler().runDelayed(plugin, ignored -> task.run(), safeDelay));
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask raw = Bukkit.getGlobalRegionScheduler().runDelayed(plugin, ignored -> runOneShot(task, ref), safeDelay);
+        return trackOneShot(raw, ref);
     }
 
     public ScheduledHandle runGlobalTimer(Runnable task, long initialDelayTicks, long periodTicks) {
         Objects.requireNonNull(task, "task");
         long safeDelay = Math.max(1L, initialDelayTicks);
         long safePeriod = Math.max(1L, periodTicks);
-        return track(Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, ignored -> task.run(), safeDelay, safePeriod));
+        return trackRepeating(Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, ignored -> task.run(), safeDelay, safePeriod));
     }
 
     public ScheduledHandle runRegion(Location location, Runnable task) {
         Objects.requireNonNull(location, "location");
         Objects.requireNonNull(task, "task");
-        return track(Bukkit.getRegionScheduler().run(plugin, location, ignored -> task.run()));
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask raw = Bukkit.getRegionScheduler().run(plugin, location, ignored -> runOneShot(task, ref));
+        return trackOneShot(raw, ref);
     }
 
     public ScheduledHandle runRegion(World world, int chunkX, int chunkZ, Runnable task) {
         Objects.requireNonNull(world, "world");
         Objects.requireNonNull(task, "task");
-        return track(Bukkit.getRegionScheduler().run(plugin, world, chunkX, chunkZ, ignored -> task.run()));
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask raw = Bukkit.getRegionScheduler().run(plugin, world, chunkX, chunkZ, ignored -> runOneShot(task, ref));
+        return trackOneShot(raw, ref);
     }
 
     public ScheduledHandle runRegionDelayed(Location location, Runnable task, long delayTicks) {
         Objects.requireNonNull(location, "location");
         Objects.requireNonNull(task, "task");
         long safeDelay = Math.max(1L, delayTicks);
-        return track(Bukkit.getRegionScheduler().runDelayed(plugin, location, ignored -> task.run(), safeDelay));
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask raw = Bukkit.getRegionScheduler().runDelayed(plugin, location, ignored -> runOneShot(task, ref), safeDelay);
+        return trackOneShot(raw, ref);
     }
 
     public ScheduledHandle runEntity(Entity entity, Runnable task, Runnable retired) {
         Objects.requireNonNull(entity, "entity");
         Objects.requireNonNull(task, "task");
-        ScheduledTask scheduled = entity.getScheduler().run(plugin, ignored -> task.run(), retired);
-        return scheduled == null ? ScheduledHandle.NOOP : track(scheduled);
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask scheduled = entity.getScheduler().run(
+                plugin,
+                ignored -> runOneShot(task, ref),
+                wrapRetired(retired, ref)
+        );
+        return trackOneShot(scheduled, ref);
     }
 
     public ScheduledHandle runEntity(Entity entity, Runnable task) {
@@ -94,8 +111,14 @@ public class PlatformScheduler {
         Objects.requireNonNull(entity, "entity");
         Objects.requireNonNull(task, "task");
         long safeDelay = Math.max(1L, delayTicks);
-        ScheduledTask scheduled = entity.getScheduler().runDelayed(plugin, ignored -> task.run(), retired, safeDelay);
-        return scheduled == null ? ScheduledHandle.NOOP : track(scheduled);
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask scheduled = entity.getScheduler().runDelayed(
+                plugin,
+                ignored -> runOneShot(task, ref),
+                wrapRetired(retired, ref),
+                safeDelay
+        );
+        return trackOneShot(scheduled, ref);
     }
 
     public ScheduledHandle runEntityTimer(Entity entity, Runnable task, Runnable retired, long initialDelayTicks, long periodTicks) {
@@ -103,20 +126,33 @@ public class PlatformScheduler {
         Objects.requireNonNull(task, "task");
         long safeDelay = Math.max(1L, initialDelayTicks);
         long safePeriod = Math.max(1L, periodTicks);
-        ScheduledTask scheduled = entity.getScheduler().runAtFixedRate(plugin, ignored -> task.run(), retired, safeDelay, safePeriod);
-        return scheduled == null ? ScheduledHandle.NOOP : track(scheduled);
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask scheduled = entity.getScheduler().runAtFixedRate(
+                plugin,
+                ignored -> task.run(),
+                wrapRetired(retired, ref),
+                safeDelay,
+                safePeriod
+        );
+        ScheduledHandle handle = trackRepeating(scheduled);
+        ref.set(handle);
+        return handle;
     }
 
     public ScheduledHandle runAsync(Runnable task) {
         Objects.requireNonNull(task, "task");
-        return track(Bukkit.getAsyncScheduler().runNow(plugin, ignored -> task.run()));
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask raw = Bukkit.getAsyncScheduler().runNow(plugin, ignored -> runOneShot(task, ref));
+        return trackOneShot(raw, ref);
     }
 
     public ScheduledHandle runAsyncDelayed(Runnable task, long delay, TimeUnit unit) {
         Objects.requireNonNull(task, "task");
         Objects.requireNonNull(unit, "unit");
         long safeDelay = Math.max(1L, delay);
-        return track(Bukkit.getAsyncScheduler().runDelayed(plugin, ignored -> task.run(), safeDelay, unit));
+        AtomicReference<ScheduledHandle> ref = new AtomicReference<>();
+        ScheduledTask raw = Bukkit.getAsyncScheduler().runDelayed(plugin, ignored -> runOneShot(task, ref), safeDelay, unit);
+        return trackOneShot(raw, ref);
     }
 
     public ScheduledHandle runAsyncTimer(Runnable task, long initialDelay, long period, TimeUnit unit) {
@@ -124,7 +160,7 @@ public class PlatformScheduler {
         Objects.requireNonNull(unit, "unit");
         long safeDelay = Math.max(1L, initialDelay);
         long safePeriod = Math.max(1L, period);
-        return track(Bukkit.getAsyncScheduler().runAtFixedRate(plugin, ignored -> task.run(), safeDelay, safePeriod, unit));
+        return trackRepeating(Bukkit.getAsyncScheduler().runAtFixedRate(plugin, ignored -> task.run(), safeDelay, safePeriod, unit));
     }
 
     public CompletableFuture<Boolean> teleportAsync(Entity entity, Location destination) {
@@ -149,12 +185,53 @@ public class PlatformScheduler {
         return tracked.size();
     }
 
-    private ScheduledHandle track(ScheduledTask raw) {
+    private void runOneShot(Runnable task, AtomicReference<ScheduledHandle> ref) {
+        try {
+            task.run();
+        } finally {
+            ScheduledHandle handle = ref.get();
+            if (handle != null) {
+                tracked.remove(handle);
+            }
+        }
+    }
+
+    private Runnable wrapRetired(Runnable retired, AtomicReference<ScheduledHandle> ref) {
+        return () -> {
+            ScheduledHandle handle = ref.get();
+            if (handle != null) {
+                tracked.remove(handle);
+            }
+            if (retired != null) {
+                retired.run();
+            }
+        };
+    }
+
+    private ScheduledHandle trackOneShot(ScheduledTask raw, AtomicReference<ScheduledHandle> ref) {
         if (raw == null) {
             return ScheduledHandle.NOOP;
         }
+        ScheduledHandle handle = wrap(raw);
+        ref.set(handle);
+        if (!raw.isCancelled()) {
+            tracked.add(handle);
+        }
+        return handle;
+    }
+
+    private ScheduledHandle trackRepeating(ScheduledTask raw) {
+        if (raw == null) {
+            return ScheduledHandle.NOOP;
+        }
+        ScheduledHandle handle = wrap(raw);
+        tracked.add(handle);
+        return handle;
+    }
+
+    private ScheduledHandle wrap(ScheduledTask raw) {
         AtomicBoolean cancelled = new AtomicBoolean(false);
-        ScheduledHandle handle = new ScheduledHandle() {
+        return new ScheduledHandle() {
             @Override
             public void cancel() {
                 if (cancelled.compareAndSet(false, true)) {
@@ -168,7 +245,5 @@ public class PlatformScheduler {
                 return cancelled.get() || raw.isCancelled();
             }
         };
-        tracked.add(handle);
-        return handle;
     }
 }
