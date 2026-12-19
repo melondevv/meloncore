@@ -8,13 +8,13 @@ MelonCore has **zero mandatory external plugin dependencies**. Every integration
 
 | Plugin | Status | Purpose in MelonCore | Behavior when absent |
 |---|---|---|---|
-| **LuckPerms** | Optional (supported) | Group/prefix/suffix metadata, explicit node inspection | Native Bukkit/Paper `Permissible` permission checks; prefix/group lookups return empty |
-| **PlaceholderAPI** | Optional (supported) | Outbound `%meloncore_*%` placeholders (stats, combat, AFK, homes, grace) plus inbound placeholder parsing in messages | Only raw/internal placeholders are shown |
+| **LuckPerms** | Optional (supported) | Prefix and primary-group metadata providers via `PermissionService` | Native Bukkit/Paper `Permissible` permission checks; prefix/group lookups return empty |
+| **PlaceholderAPI** | Optional (supported) | Outbound `%meloncore_*%` placeholders (stats, combat, AFK, homes, grace, vanish, PvP) | Internal placeholders only |
 | **MiniPlaceholders** | Optional (supported) | Native MiniMessage `<meloncore_*>` tag expansion | Standard MiniMessage rendering without external tags |
-| **WorldGuard** | Optional (supported) | Combat region barriers; RTP/home/altar region checks | Region checks are skipped safely |
-| **WorldEdit** | Optional (supported) | Region/selection helper for admin altar/world-border workflows | Manual coordinate input works normally |
-| **DiscordSRV** | Optional (supported) | Optional staff audit forwarding, moderation alerts, ritual/grace announcements | Local file logs and in-game notifications only |
-| **ProtocolLib** | Optional (supported) | Optional Anti-ESP metadata/indicator stripping (health/equipment lore/durability) | Native Paper entity hiding and server-side checks only |
+| **WorldGuard** | Optional (supported) | Combat region barriers (`RegionBarrierProvider`) & `WorldGuardRegionService` | Region barriers are skipped safely |
+| **WorldEdit** | Optional (supported) | Exposes optional `WorldEditSelectionService` in `ServiceRegistry` for admin/extension use | Selection lookup returns empty |
+| **DiscordSRV** | Optional (supported) | Optional staff audit-log forwarding (`modules/integrations.yml`: `integrations.discordsrv.audit-channel`) | Local file logs and in-game notifications only |
+| **ProtocolLib** | Optional (supported) | Reflective presence/version bridge (`ProtocolLibStatus`) alongside `IndicatorMaskingConfig` hook | Native Paper entity hiding and server-side checks only |
 
 ## How isolation works
 
@@ -42,7 +42,11 @@ When installed (and enabled in the module/integration configuration), MelonCore 
 
 ## ProtocolLib and defensive scope
 
-ProtocolLib is optional and only used by the `defensive` module's Anti-ESP metadata stripping (health/equipment lore/durability). Without ProtocolLib, MelonCore relies on native Paper entity visibility and server-side checks. MelonCore never uses raw Netty chunk codecs for Anti-Xray/Anti-ESP and does not claim to be a full anti-cheat.
+ProtocolLib is optional and detected reflectively (`ProtocolLibStatus` in `ServiceRegistry`) so extensions can consume `IndicatorMaskingConfig` when desired. MelonCore's built-in Anti-ESP relies on native Paper entity visibility (`hidePlayer`/`hideEntity`) and server-side checks; MelonCore never uses raw Netty chunk codecs and does not claim to be a full anti-cheat.
+
+## Configuration (`modules/integrations.yml`)
+
+Each optional bridge can be toggled in `plugins/MelonCore/modules/integrations.yml` (`integrations.<name>.enabled`, plus `integrations.discordsrv.audit-channel`). Changes to `modules/integrations.yml` take effect on server restart.
 
 ## LuckPerms
 

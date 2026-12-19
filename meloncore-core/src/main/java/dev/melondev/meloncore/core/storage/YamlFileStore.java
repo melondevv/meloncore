@@ -112,7 +112,7 @@ public class YamlFileStore implements AutoCloseable {
             }
         }
 
-        return writeChains.compute(normalized, (key, previous) -> {
+        CompletableFuture<Void> next = writeChains.compute(normalized, (key, previous) -> {
             CompletableFuture<Void> base = previous == null
                     ? CompletableFuture.completedFuture(null)
                     : previous.exceptionally(ignored -> null);
@@ -125,6 +125,8 @@ public class YamlFileStore implements AutoCloseable {
                 }
             }, ioExecutor);
         });
+        next.whenComplete((ignored, err) -> writeChains.remove(normalized, next));
+        return next;
     }
 
     public void saveSync(Path path, YamlConfiguration config) throws IOException {

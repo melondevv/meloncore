@@ -62,12 +62,17 @@ public final class AuditLogMenu extends PagedMenu<AuditEntry> {
 
     @Override
     protected Button renderEntry(Player viewer, AuditEntry entry) {
-        String details = entry.details() == null ? "-" : entry.details();
+        net.kyori.adventure.text.minimessage.MiniMessage mm = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage();
+        String details = mm.escapeTags(entry.details() == null ? "-" : entry.details());
+        String action = mm.escapeTags(entry.action() == null ? "-" : entry.action());
+        String actor = mm.escapeTags(entry.actorName() == null ? "-" : entry.actorName());
+        String module = mm.escapeTags(entry.module() == null ? "-" : entry.module());
+        String target = mm.escapeTags(entry.target() == null ? "-" : entry.target());
         ItemBuilder icon = ItemBuilder.of(Material.PAPER)
-                .name(messages, "<#5CE65C>" + entry.action() + " <#9CA3AF>by <#E5E7EB>" + entry.actorName())
+                .name(messages, "<#5CE65C>" + action + " <#9CA3AF>by <#E5E7EB>" + actor)
                 .loreLine(messages, "<#9CA3AF>Time: <#E5E7EB>" + entry.timestamp())
-                .loreLine(messages, "<#9CA3AF>Module: <#E5E7EB>" + entry.module())
-                .loreLine(messages, "<#9CA3AF>Target: <#E5E7EB>" + entry.target())
+                .loreLine(messages, "<#9CA3AF>Module: <#E5E7EB>" + module)
+                .loreLine(messages, "<#9CA3AF>Target: <#E5E7EB>" + target)
                 .loreLine(messages, "<#9CA3AF>Details: <#E5E7EB>" + details);
         return new Button(icon.build(), "", event -> {});
     }

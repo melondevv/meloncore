@@ -114,6 +114,7 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
         }
 
         backups.setMaxBackups(configManager.globalConfig().getInt("storage.max-backups", 10));
+        playerData.setMaxCachedEntries(configManager.globalConfig().getInt("storage.player-cache-limit", 500));
 
         getServer().getPluginManager().registerEvents(gui, this);
         getServer().getPluginManager().registerEvents(chatInput, this);
@@ -207,10 +208,13 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
         getLogger().info("[MelonCore] Disabled cleanly.");
     }
 
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
     public void onPlayerQuit(PlayerQuitEvent event) {
         if (cooldowns != null) {
             cooldowns.clearAllForPlayer(event.getPlayer().getUniqueId());
+        }
+        if (dashboards != null) {
+            dashboards.clearPlayerState(event.getPlayer().getUniqueId());
         }
         if (playerData != null) {
             playerData.saveAndEvict(event.getPlayer().getUniqueId());
@@ -285,6 +289,8 @@ public final class MelonCorePlugin extends JavaPlugin implements Listener {
                     return;
                 }
                 try {
+                    backups.setMaxBackups(configManager.globalConfig().getInt("storage.max-backups", 10));
+                    playerData.setMaxCachedEntries(configManager.globalConfig().getInt("storage.player-cache-limit", 500));
                     messages.load();
                     dashboards.reloadGuiConfig();
                 } catch (IOException ex) {

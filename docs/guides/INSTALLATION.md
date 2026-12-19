@@ -12,7 +12,7 @@ This guide covers installing MelonCore `1.0.0` on Paper, Purpur, or Folia.
 | External plugins | None required. All integrations are optional |
 | Database | None. MelonCore is YAML-only |
 
-> `1.21.2` is not a published Minecraft/Paper version. Minecraft moved from `1.21.11` to calendar versioning (`26.1` → `26.4.1`); there is no `1.26.4`.
+> Minecraft `1.21.2` is not a supported Paper/Purpur/Folia target. Minecraft moved from `1.21.11` to calendar versioning (`26.1` → `26.4.1`); there is no `1.26.4`.
 
 Check the full verified matrix at [docs/architecture/COMPATIBILITY_MATRIX.md](../architecture/COMPATIBILITY_MATRIX.md).
 

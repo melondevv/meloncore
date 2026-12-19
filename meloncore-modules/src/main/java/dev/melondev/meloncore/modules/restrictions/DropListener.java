@@ -78,6 +78,9 @@ final class DropListener implements Listener {
             if (!(entity instanceof Item other) || other == item || !other.isValid() || other.isDead()) {
                 continue;
             }
+            if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(other)) {
+                continue;
+            }
             if (other.getPickupDelay() != pickupDelay) {
                 continue;
             }
@@ -165,7 +168,8 @@ final class DropListener implements Listener {
         try {
             for (Entity entity : world.getNearbyEntities(location, radius, radius, radius)) {
                 if (!(entity instanceof ExperienceOrb other) || other == orb
-                        || !other.isValid() || other.isDead()) {
+                        || !other.isValid() || other.isDead()
+                        || !org.bukkit.Bukkit.isOwnedByCurrentRegion(other)) {
                     continue;
                 }
                 long combined = (long) other.getExperience() + orb.getExperience();

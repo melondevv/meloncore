@@ -69,7 +69,13 @@ permissions:
 
   # Teleportation
   meloncore.home.use:
-    description: Set, list, delete, and teleport to own homes
+    description: List and teleport to own homes
+    default: true
+  meloncore.home.set:
+    description: Create or update own homes
+    default: true
+  meloncore.home.delete:
+    description: Delete own homes
     default: true
   meloncore.home.unlimited:
     description: Bypass maximum home limit
@@ -80,7 +86,7 @@ permissions:
   meloncore.rtp.use:
     description: Use random teleportation
     default: true
-  meloncore.spawn.use:
+  meloncore.spawn:
     description: Teleport to server spawn
     default: true
   meloncore.spawn.admin:
@@ -92,7 +98,7 @@ permissions:
   meloncore.warp.admin:
     description: Create and delete warps
     default: op
-  meloncore.back.use:
+  meloncore.back:
     description: Return to previous location
     default: true
 
@@ -159,7 +165,10 @@ permissions:
 
   # Moderation & Staff
   meloncore.mod.ban:
-    description: Ban and tempban players
+    description: Permanently ban players
+    default: op
+  meloncore.mod.tempban:
+    description: Temporarily ban players
     default: op
   meloncore.mod.unban:
     description: Unban players
@@ -168,7 +177,10 @@ permissions:
     description: Kick players
     default: op
   meloncore.mod.mute:
-    description: Mute and unmute players
+    description: Mute players
+    default: op
+  meloncore.mod.unmute:
+    description: Unmute players
     default: op
   meloncore.mod.warn:
     description: Warn players
@@ -182,11 +194,20 @@ permissions:
   meloncore.mod.broadcast:
     description: Send server-wide broadcasts
     default: op
+  meloncore.mod.tools:
+    description: Open moderation tools menu
+    default: op
+  meloncore.mod.whitelist:
+    description: Manage Whitelist+ entries
+    default: op
+  meloncore.mod.whitelist.bypass:
+    description: Explicitly bypass Whitelist+ enforcement
+    default: false
   meloncore.mod.maintenance:
-    description: Toggle maintenance mode and manage whitelist+
+    description: Toggle maintenance mode
     default: op
   meloncore.mod.maintenance.bypass:
-    description: Join during maintenance mode
+    description: Explicitly join during maintenance mode
     default: false
   meloncore.mod.exempt:
     description: Exempt from moderation punishments
@@ -218,12 +239,21 @@ permissions:
   meloncore.invsee.exempt:
     description: Prevent other staff from inspecting inventory
     default: false
+  meloncore.invsee.exempt.bypass:
+    description: Inspect players with meloncore.invsee.exempt
+    default: false
   meloncore.endersee.view:
     description: View player ender chests
     default: op
   meloncore.endersee.edit:
     description: Edit online player ender chests via /endersee
     default: op
+  meloncore.endersee.exempt:
+    description: Prevent other staff from inspecting ender chest
+    default: false
+  meloncore.endersee.exempt.bypass:
+    description: Inspect ender chests of exempt players
+    default: false
 
   # Defensive Protections
   meloncore.defensive.admin:
@@ -243,4 +273,16 @@ permissions:
     default: false
   meloncore.defensive.seed.bypass:
     description: Explicitly bypass seed-command blocking
+    default: false
+  meloncore.defensive.breach.bypass:
+    description: Explicitly bypass breach/attribute-swap guard
+    default: false
+  meloncore.defensive.drain.bypass:
+    description: Explicitly bypass anti-drain protection
+    default: false
+  meloncore.defensive.tripwire.bypass:
+    description: Explicitly bypass tripwire exploit rate limiter
+    default: false
+  meloncore.defensive.xray.bypass:
+    description: Explicitly bypass suspicious ore-rate advisory alerts
     default: false

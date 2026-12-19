@@ -508,7 +508,12 @@ public final class ModerationModule implements MelonModule, ModerationService, L
                         "reason", reason
                 ));
         if (target.online() != null) {
-            target.online().kick(banScreen(record));
+            Player onlineTarget = target.online();
+            ctx.scheduler().runEntity(onlineTarget, () -> {
+                if (onlineTarget.isOnline()) {
+                    onlineTarget.kick(banScreen(record));
+                }
+            });
         }
     }
 
@@ -574,9 +579,14 @@ public final class ModerationModule implements MelonModule, ModerationService, L
         audit(sender, "kick", target.name(), "reason=" + reason);
         send(sender, "<prefix><#5CE65C>Kicked <#E5E7EB><player><#5CE65C>: <#E5E7EB><reason>",
                 Map.of("player", target.name(), "reason", reason));
-        target.online().kick(ctx.messages().parse(
-                "<#FB7185><bold>You were kicked from the server</bold>\n<#9CA3AF>Reason: <#E5E7EB><reason>",
-                Map.of("reason", reason)));
+        Player onlineTarget = target.online();
+        ctx.scheduler().runEntity(onlineTarget, () -> {
+            if (onlineTarget.isOnline()) {
+                onlineTarget.kick(ctx.messages().parse(
+                        "<#FB7185><bold>You were kicked from the server</bold>\n<#9CA3AF>Reason: <#E5E7EB><reason>",
+                        Map.of("reason", reason)));
+            }
+        });
     }
 
     private void handleMute(CommandSender sender, String[] args) {
@@ -961,6 +971,7 @@ public final class ModerationModule implements MelonModule, ModerationService, L
         }
         Player target = Bukkit.getPlayer(menu.targetId());
         if (target == null || !target.isOnline()) {
+            ctx.scheduler().runEntity(viewer, viewer::closeInventory);
             return;
         }
         ItemStack[] current = extractItems(menu, inventory);
@@ -969,17 +980,47 @@ public final class ModerationModule implements MelonModule, ModerationService, L
         }
         ctx.scheduler().runEntity(target, () -> {
             if (!enabled || !target.isOnline()) {
+                ctx.scheduler().runEntity(viewer, viewer::closeInventory);
                 return;
             }
             ItemStack[] previous = menu.copySnapshot();
             if (sameItems(current, previous)) {
                 return;
             }
-            applyItems(target, menu, current);
+            // Delta-only slot application so concurrent changes by the target in untouched slots are never clobbered
+            int changed = applyDeltaItems(target, menu, previous, current);
             menu.updateSnapshot(current);
             audit(viewer, menu.ender() ? "endersee-edit" : "invsee-edit", menu.targetName(),
-                    "changed-slots=" + countChanged(previous, current));
+                    "changed-slots=" + changed);
         });
+    }
+
+    private static int applyDeltaItems(Player target, InspectMenu menu, ItemStack[] previous, ItemStack[] current) {
+        int limit = Math.min(menu.itemSlots(), Math.min(previous.length, current.length));
+        int changed = 0;
+        if (menu.ender()) {
+            Inventory ec = target.getEnderChest();
+            for (int i = 0; i < Math.min(limit, ec.getSize()); i++) {
+                if (!java.util.Objects.equals(previous[i], current[i])) {
+                    ec.setItem(i, InspectMenu.cloneOrNull(current[i]));
+                    changed++;
+                }
+            }
+        } else {
+            org.bukkit.inventory.PlayerInventory inv = target.getInventory();
+            for (int i = 0; i < Math.min(limit, 36); i++) {
+                if (!java.util.Objects.equals(previous[i], current[i])) {
+                    inv.setItem(i, InspectMenu.cloneOrNull(current[i]));
+                    changed++;
+                }
+            }
+            if (limit > 36 && !java.util.Objects.equals(previous[36], current[36])) { inv.setHelmet(InspectMenu.cloneOrNull(current[36])); changed++; }
+            if (limit > 37 && !java.util.Objects.equals(previous[37], current[37])) { inv.setChestplate(InspectMenu.cloneOrNull(current[37])); changed++; }
+            if (limit > 38 && !java.util.Objects.equals(previous[38], current[38])) { inv.setLeggings(InspectMenu.cloneOrNull(current[38])); changed++; }
+            if (limit > 39 && !java.util.Objects.equals(previous[39], current[39])) { inv.setBoots(InspectMenu.cloneOrNull(current[39])); changed++; }
+            if (limit > 40 && !java.util.Objects.equals(previous[40], current[40])) { inv.setItemInOffHand(InspectMenu.cloneOrNull(current[40])); changed++; }
+        }
+        return changed;
     }
 
     private static ItemStack[] extractItems(InspectMenu menu, Inventory inventory) {
@@ -1388,7 +1429,7 @@ public final class ModerationModule implements MelonModule, ModerationService, L
         }
         Player player = event.getPlayer();
         if (maintenanceEnabled
-                && !ctx.permissions().has(player, MAINTENANCE_BYPASS)) {
+                && !ctx.permissions().hasExplicitBypass(player, MAINTENANCE_BYPASS, false)) {
             event.disallow(PlayerLoginEvent.Result.KICK_OTHER,
                     ctx.messages().parse(config.maintenanceKickMessage()));
             return;
@@ -1396,8 +1437,7 @@ public final class ModerationModule implements MelonModule, ModerationService, L
         if (whitelistEnabled
                 && !whitelistStore.isEmpty()
                 && !whitelistStore.contains(player.getUniqueId())
-                && !ctx.permissions().has(player, WHITELIST_BYPASS)
-                && !ctx.permissions().has(player, MAINTENANCE_BYPASS)) {
+                && !ctx.permissions().hasExplicitBypass(player, WHITELIST_BYPASS, false)) {
             event.disallow(PlayerLoginEvent.Result.KICK_WHITELIST,
                     ctx.messages().parse(config.whitelistKickMessage()));
         }

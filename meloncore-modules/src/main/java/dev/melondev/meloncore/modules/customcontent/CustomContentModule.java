@@ -355,10 +355,33 @@ public class CustomContentModule implements MelonModule, CustomContentService {
         Player player = Bukkit.getPlayer(playerId);
         boolean pluginActive = ctx != null && ctx.plugin() != null && ctx.plugin().isEnabled();
         if (player != null && player.isOnline() && pluginActive && ctx.scheduler() != null) {
-            ctx.scheduler().runEntity(player, () -> deliverToPlayer(player, stacks, location));
+            dev.melondev.meloncore.core.scheduler.ScheduledHandle handle =
+                    ctx.scheduler().runEntity(player, () -> deliverToPlayer(player, stacks, location),
+                            () -> dropAtLocationSafe(stacks, location));
+            if (handle != dev.melondev.meloncore.core.scheduler.ScheduledHandle.NOOP) {
+                return;
+            }
+        }
+        dropAtLocationSafe(stacks, location);
+    }
+
+    private void dropAtLocationSafe(List<ItemStack> stacks, Location location) {
+        if (location == null || location.getWorld() == null) {
             return;
         }
-        immediateRefund(player, stacks, location);
+        boolean pluginActive = ctx != null && ctx.plugin() != null && ctx.plugin().isEnabled();
+        if (pluginActive && ctx.scheduler() != null) {
+            ctx.scheduler().runRegion(location, () -> {
+                World world = location.getWorld();
+                if (world != null) {
+                    for (ItemStack stack : stacks) {
+                        world.dropItemNaturally(location, stack);
+                    }
+                }
+            });
+            return;
+        }
+        immediateRefund(null, stacks, location);
     }
 
     private void immediateRefund(Player player, List<ItemStack> stacks, Location fallback) {
@@ -484,11 +507,15 @@ public class CustomContentModule implements MelonModule, CustomContentService {
                 + " <#9CA3AF>completed the <#5CE65C>" + altar.id() + " <#9CA3AF>ritual.");
         World world = location.getWorld();
         for (Player online : Bukkit.getOnlinePlayers()) {
-            if (world != null && online.getWorld() != null && !online.getWorld().equals(world)) {
-                continue;
+            if (ctx != null && ctx.scheduler() != null) {
+                ctx.scheduler().runEntity(online, () -> {
+                    if (world != null && online.getWorld() != null && !online.getWorld().equals(world)) {
+                        return;
+                    }
+                    online.sendMessage(message);
+                    online.playSound(online.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.0f);
+                });
             }
-            online.sendMessage(message);
-            online.playSound(online.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.0f);
         }
     }
 
@@ -538,8 +565,12 @@ public class CustomContentModule implements MelonModule, CustomContentService {
 
         if (active.oneCraftBroadcast() && Bukkit.getServer() != null) {
             for (Player online : Bukkit.getOnlinePlayers()) {
-                online.showTitle(Title.title(title, subtitle, times));
-                online.playSound(online.getLocation(), sound, 0.9f, 1.0f);
+                if (ctx != null && ctx.scheduler() != null) {
+                    ctx.scheduler().runEntity(online, () -> {
+                        online.showTitle(Title.title(title, subtitle, times));
+                        online.playSound(online.getLocation(), sound, 0.9f, 1.0f);
+                    });
+                }
             }
             return;
         }

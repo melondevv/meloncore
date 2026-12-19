@@ -55,7 +55,7 @@ See [docs/guides/INSTALLATION.md](docs/guides/INSTALLATION.md) and [docs/guides/
 
 ## Compatibility
 
-MelonCore is compiled to Java 21 bytecode (`--release 21`) against the Paper `1.21.1` API and uses guarded runtime capability detection for newer Paper/Folia APIs. A single JAR runs on Java 21 through Java 25.
+MelonCore is compiled to Java 21 bytecode (`--release 21`) against the Paper `1.21.1` API with Folia runtime detection (`PlatformScheduler`) and registry-based sound lookup. A single JAR runs on Java 21 through Java 25 and has been live-boot tested on Paper `1.21.1`, `1.21.11`, `26.4.1`, Purpur `1.21.11`, and Folia `1.21.11`, `26.3`.
 
 | Platform | Supported versions | Required Java | Scheduling |
 |---|---|---|---|
@@ -85,7 +85,7 @@ MelonCore is compiled to Java 21 bytecode (`--release 21`) against the Paper `1.
 - **Custom content** — Custom items, recipes, one-craft items, altars, rituals, golden heads (module `custom-content`).
 - **Restrictions** — Item, enchantment, and potion bans/limits, cooldowns, AFK, death effects, drop QoL (module `restrictions`).
 - **Moderation** — Punishments, vanish, live/offline invsee/endersee, command blocker, chat filter, whitelist-plus/maintenance, audit log viewer (module `moderation`).
-- **Scoped defensive checks** — Server-side line-of-sight Anti-Freecam, Paper-native Anti-Xray auditor/helper, native Paper visibility plus optional ProtocolLib metadata-stripping Anti-ESP, and basic exploit guards (module `defensive`). **MelonCore is not a full anti-cheat** and does not use raw Netty chunk codecs.
+- **Scoped defensive checks** — Server-side line-of-sight Anti-Freecam, read-only Paper-native Anti-Xray auditor, native Paper visibility Anti-ESP (plus optional ProtocolLib bridge detection & `IndicatorMaskingConfig` hook), and basic exploit guards (module `defensive`). **MelonCore is not a full anti-cheat** and does not use raw Netty chunk codecs.
 - **Optional integrations only** — LuckPerms, PlaceholderAPI, MiniPlaceholders, WorldGuard, WorldEdit, DiscordSRV, and ProtocolLib. Core functionality works with all of them absent.
 - **Privacy-respecting defaults** — Anonymous bStats metrics and GitHub update checks are both disabled by default and never collect player data, IPs, or credentials.
 - **Developer API** — Pure API module with service interfaces, immutable records, and cancellable Bukkit events under SemVer.

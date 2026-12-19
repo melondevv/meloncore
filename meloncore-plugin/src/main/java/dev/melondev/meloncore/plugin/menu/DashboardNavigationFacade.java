@@ -100,6 +100,12 @@ public final class DashboardNavigationFacade {
         return permissions;
     }
 
+    public void clearPlayerState(UUID playerId) {
+        if (playerId != null) {
+            mutedDefensiveAlerts.remove(playerId);
+        }
+    }
+
     boolean defensiveAlertsEnabled(UUID playerId) {
         return playerId != null && !mutedDefensiveAlerts.contains(playerId);
     }

@@ -476,12 +476,17 @@ public final class KitsModule implements MelonModule, KitService {
                     "kit", kit.id());
             return false;
         }
-        deliverItems(target, items);
+        ctx.scheduler().runEntity(target, () -> {
+            if (!active || !target.isOnline()) {
+                return;
+            }
+            deliverItems(target, items);
+            sendRaw(target, "<prefix><#5CE65C>You received kit <#E5E7EB><kit><#5CE65C>.",
+                    "kit", kit.id());
+        });
         audit(actor, "give", target.getName(), "kit=" + kit.id() + ", items=" + items.size());
         sendRaw(actor, "<prefix><#5CE65C>Gave kit <#E5E7EB><kit><#5CE65C> to <#E5E7EB><player><#5CE65C>.",
                 "kit", kit.id(), "player", target.getName());
-        sendRaw(target, "<prefix><#5CE65C>You received kit <#E5E7EB><kit><#5CE65C>.",
-                "kit", kit.id());
         return true;
     }
 

@@ -454,15 +454,38 @@ public final class RestrictionsConfig {
     }
 
     private static Sound parseSound(String raw) {
-        String normalized = RestrictionsNames.enumName(raw);
-        if (normalized.isEmpty()) {
+        if (raw == null || raw.isBlank()) {
             return null;
         }
+        String trimmed = raw.trim().toLowerCase(Locale.ROOT);
+        String keyPath = trimmed.contains(":") ? trimmed.substring(trimmed.indexOf(':') + 1) : trimmed;
+        String dotted = keyPath.replace('_', '.');
         try {
-            return Sound.valueOf(normalized);
-        } catch (IllegalArgumentException unknown) {
-            return null;
+            NamespacedKey dottedKey = NamespacedKey.minecraft(dotted);
+            Sound found = org.bukkit.Registry.SOUNDS.get(dottedKey);
+            if (found != null) {
+                return found;
+            }
+            NamespacedKey rawKey = NamespacedKey.minecraft(keyPath);
+            Sound byRaw = org.bukkit.Registry.SOUNDS.get(rawKey);
+            if (byRaw != null) {
+                return byRaw;
+            }
+        } catch (Throwable ignored) {
+            // Fall through to static field lookup when RegistryAccess is unavailable (e.g., unit tests)
         }
+        String fieldName = RestrictionsNames.enumName(raw);
+        if (!fieldName.isEmpty()) {
+            try {
+                Object val = Sound.class.getField(fieldName).get(null);
+                if (val instanceof Sound s) {
+                    return s;
+                }
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private static Particle parseParticle(String raw) {
@@ -472,7 +495,7 @@ public final class RestrictionsConfig {
         }
         try {
             return Particle.valueOf(normalized);
-        } catch (IllegalArgumentException unknown) {
+        } catch (Throwable unknown) {
             return null;
         }
     }
@@ -834,7 +857,7 @@ public final class RestrictionsConfig {
             return;
         }
         Object raw = y.get(path);
-        if (!(raw instanceof String value)) {
+        if (!(raw instanceof String value) || value.isBlank()) {
             r.error(path + " must be a sound name.");
             return;
         }

@@ -156,16 +156,25 @@ final class EspController {
         scheduleReconcileAll(1L);
     }
 
+    private volatile boolean shutdownRequested = false;
+    private volatile ScheduledHandle pendingReconcile;
+
     void periodicTick() {
+        if (shutdownRequested) {
+            return;
+        }
         invisibleEntities.entrySet().removeIf(entry -> {
             Entity entity = entry.getValue();
-            return entity == null || !entity.isValid();
+            if (entity == null) {
+                return true;
+            }
+            return org.bukkit.Bukkit.isOwnedByCurrentRegion(entity) && !entity.isValid();
         });
         scheduleReconcileAll(0L);
     }
 
     void scheduleReconcileAll(long delayTicks) {
-        if (plugin == null || scheduler == null || !plugin.isEnabled()) {
+        if (shutdownRequested || plugin == null || scheduler == null || !plugin.isEnabled()) {
             return;
         }
         if (!reconcileScheduled.compareAndSet(false, true)) {
@@ -173,13 +182,16 @@ final class EspController {
         }
         Runnable task = () -> {
             reconcileScheduled.set(false);
-            reconcileAllNow();
+            if (!shutdownRequested) {
+                reconcileAllNow();
+            }
         };
         ScheduledHandle handle;
         try {
             handle = delayTicks <= 0L
                     ? scheduler.runGlobal(task)
                     : scheduler.runGlobalDelayed(task, delayTicks);
+            pendingReconcile = handle;
         } catch (Throwable ex) {
             reconcileScheduled.set(false);
             return;
@@ -332,6 +344,12 @@ final class EspController {
     }
 
     void shutdown() {
+        shutdownRequested = true;
+        ScheduledHandle h = pendingReconcile;
+        pendingReconcile = null;
+        if (h != null) {
+            h.cancel();
+        }
         if (plugin != null) {
             for (Map.Entry<UUID, Set<UUID>> entry : hiddenByViewer.entrySet()) {
                 Player viewer = findPlayer(entry.getKey());

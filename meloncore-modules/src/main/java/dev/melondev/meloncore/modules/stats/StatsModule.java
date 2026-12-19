@@ -163,7 +163,7 @@ public final class StatsModule implements MelonModule {
             startTimers();
             PlatformScheduler scheduler = ctx == null ? null : ctx.scheduler();
             if (scheduler != null) {
-                scheduler.runAsync(current::rebuildLeaderboards);
+                ctx.track(scheduler.runAsync(current::rebuildLeaderboards));
             }
         }
     }
@@ -176,8 +176,8 @@ public final class StatsModule implements MelonModule {
         if (scheduler == null) {
             return;
         }
-        long flushTicks = Math.max(20L, settings.flushIntervalSeconds() * 20L);
-        flushHandle = ctx.track(scheduler.runGlobalTimer(this::flushDirtyNow, flushTicks, flushTicks));
+        long flushSeconds = Math.max(5L, settings.flushIntervalSeconds());
+        flushHandle = ctx.track(scheduler.runAsyncTimer(this::flushDirtyNow, flushSeconds, flushSeconds, TimeUnit.SECONDS));
         long rebuildSeconds = Math.max(1L, settings.leaderboardIntervalSeconds());
         leaderboardHandle = ctx.track(scheduler.runAsyncTimer(
                 this::rebuildLeaderboardsNow, rebuildSeconds, rebuildSeconds, TimeUnit.SECONDS));

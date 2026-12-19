@@ -12,12 +12,12 @@
 
 | Platform | Verified Versions | Required Java | API Baseline | Folia Scheduling | Verification Status |
 |---|---|---|---|---|---|
-| **Paper** | `1.21.1`, `1.21.3`–`1.21.11` | Java 21 | Paper API `1.21.1+` | Native `PlatformScheduler` | Live boot test scheduled in Phase 8 (`1.21.1`, `1.21.11`) |
-| **Paper** | `26.1.1`, `26.1.2`, `26.2`, `26.3`, `26.4`, `26.4.1` | Java 25 | Paper API `1.21+` forward-compat | Native `PlatformScheduler` | Live boot test scheduled in Phase 8 (`26.4.1` on JDK 25) |
-| **Purpur** | `1.21.1`, `1.21.3`–`1.21.11` | Java 21 | Paper API superset | Native `PlatformScheduler` | Live boot test scheduled in Phase 8 (`1.21.11`) |
+| **Paper** | `1.21.1`, `1.21.3`–`1.21.11` | Java 21 | Paper API `1.21.1+` | Native `PlatformScheduler` | **Live-booted & verified** (`1.21.1`, `1.21.11` on Temurin JDK 21) |
+| **Paper** | `26.1.1`, `26.1.2`, `26.2`, `26.3`, `26.4`, `26.4.1` | Java 25 | Paper API `1.21+` forward-compat | Native `PlatformScheduler` | **Live-booted & verified** (`26.4.1` on Temurin JDK 25) |
+| **Purpur** | `1.21.1`, `1.21.3`–`1.21.11` | Java 21 | Paper API superset | Native `PlatformScheduler` | **Live-booted & verified** (`1.21.11` on Temurin JDK 21) |
 | **Purpur** | `26.1.2`, `26.2`, `26.3`, `26.4`, `26.4.1` | Java 25 | Paper API superset | Native `PlatformScheduler` | Compatible with Paper `26.x` API |
-| **Folia** | `1.21.4`, `1.21.5`, `1.21.6`, `1.21.8`, `1.21.11` | Java 21 | Paper/Folia API | Mandatory region/entity/global/async | Live boot test scheduled in Phase 8 (`1.21.11` on JDK 21) |
-| **Folia** | `26.1.2`, `26.2`, `26.3` | Java 25 | Paper/Folia API | Mandatory region/entity/global/async | Live boot test scheduled in Phase 8 (`26.3` on JDK 25) |
+| **Folia** | `1.21.4`, `1.21.5`, `1.21.6`, `1.21.8`, `1.21.11` | Java 21 | Paper/Folia API | Mandatory region/entity/global/async | **Live-booted & verified** (`1.21.11` on Temurin JDK 21) |
+| **Folia** | `26.1.2`, `26.2`, `26.3` | Java 25 | Paper/Folia API | Mandatory region/entity/global/async | **Live-booted & verified** (`26.3` on Temurin JDK 25) |
 
 ## 3. Explicitly Unsupported / Nonexistent Targets
 - **Minecraft `1.26.4`:** Does not exist (Mojang uses `26.4` / `26.4.1`).
@@ -29,11 +29,11 @@
 
 | Integration | Status | Purpose in MelonCore | Safe Absent Behavior |
 |---|---|---|---|
-| **LuckPerms** | Optional (Supported) | Group/prefix/suffix metadata, explicit node inspection | Native Bukkit/Paper `Permissible` fallback |
-| **PlaceholderAPI** | Optional (Supported) | Outbound `%meloncore_*%` placeholders (stats, combat, AFK, homes, grace) + inbound parsing | Raw/internal placeholders only |
+| **LuckPerms** | Optional (Supported) | Prefix and primary-group metadata providers via `PermissionService` | Native Bukkit/Paper `Permissible` fallback |
+| **PlaceholderAPI** | Optional (Supported) | Outbound `%meloncore_*%` placeholders (stats, combat, AFK, homes, grace, vanish, PvP) | Internal placeholders only |
 | **MiniPlaceholders** | Optional (Supported) | Native MiniMessage `<meloncore_*>` tag expansion | Standard MiniMessage without external tags |
-| **WorldGuard** | Optional (Supported) | Combat region barriers, RTP/home/altar region checks | Region checks skipped safely |
-| **WorldEdit** | Optional (Supported) | Region/selection helper for admin altar/world-border workflows | Manual coordinate input works normally |
-| **DiscordSRV** | Optional (Supported) | Optional staff audit, moderation alerts, ritual/grace announcements | Local logs & in-game notifications only |
-| **ProtocolLib** | Optional (Supported) | Optional Anti-ESP metadata/indicator stripping (health/equipment lore/durability) | Native Paper entity hiding & server-side checks only |
+| **WorldGuard** | Optional (Supported) | Combat region barriers via `RegionBarrierProvider` & `WorldGuardRegionService` | Region barriers skipped safely |
+| **WorldEdit** | Optional (Supported) | Exposes optional `WorldEditSelectionService` in `ServiceRegistry` for extensions | Selection lookup returns empty |
+| **DiscordSRV** | Optional (Supported) | Optional staff audit-log forwarding to configured channel (`modules/integrations.yml`) | Local logs & in-game notifications only |
+| **ProtocolLib** | Optional (Supported) | Reflective detection, `ProtocolLibStatus`, and `IndicatorMaskingConfig` hook (native Paper entity hiding runs without ProtocolLib; packet-level metadata stripping is left to extensions/dedicated anti-cheats) | Native Paper entity hiding & server-side checks only |
 | **Vault** | **Removed (Owner Approved)** | No non-economy purpose (economy excluded; LuckPerms handles permissions/meta) | N/A |

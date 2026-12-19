@@ -550,7 +550,7 @@ class StatsModuleTest {
             StatsService service = services.find(StatsService.class).orElseThrow();
             assertEquals(3, service.achievements().size());
             verify(commands, times(3)).registerStandalone(any());
-            verify(scheduler).runGlobalTimer(any(), eq(600L), eq(600L));
+            verify(scheduler).runAsyncTimer(any(), eq(30L), eq(30L), eq(TimeUnit.SECONDS));
             verify(scheduler).runAsyncTimer(any(), eq(60L), eq(60L), eq(TimeUnit.SECONDS));
 
             UUID playerId = UUID.randomUUID();

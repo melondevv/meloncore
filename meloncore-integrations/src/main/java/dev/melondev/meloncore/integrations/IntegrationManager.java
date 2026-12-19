@@ -164,8 +164,8 @@ public class IntegrationManager {
         initialized = false;
     }
 
-    public Map<String, Boolean> activeIntegrations() {
-        return Collections.unmodifiableMap(status);
+    public synchronized Map<String, Boolean> activeIntegrations() {
+        return Map.copyOf(status);
     }
 
     protected void recordStatus(String name, boolean active) {

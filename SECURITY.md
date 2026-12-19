@@ -38,7 +38,7 @@ The `defensive` module provides **scoped deterrents, not a full anti-cheat suite
 
 - **Anti-Freecam:** server-side line-of-sight checks for suspicious camera angles, with configurable alerts and bypass nodes.
 - **Anti-Xray:** a Paper-native auditor/helper that reviews server configuration; it does not replace proper Paper Anti-Xray configuration.
-- **Anti-ESP:** native Paper entity visibility handling plus optional ProtocolLib metadata stripping (health/equipment lore/durability). It does not modify chunk packets or use raw Netty codecs.
+- **Anti-ESP:** native Paper entity visibility handling (hiding spectators and invisible players/entities) plus an optional ProtocolLib detection bridge & `IndicatorMaskingConfig` service hook. It does not modify chunk packets or use raw Netty codecs.
 - **Basic exploit guards:** defensive checks for common abuse patterns.
 
 Do not represent MelonCore as a complete anti-cheat or as stopping all cheats.
