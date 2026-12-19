@@ -1,0 +1,22 @@
+# ==============================================================================
+# MelonCore Messages (English, MiniMessage format)
+# Dark charcoal (#1B1F24) and melon-green (#5CE65C) MelonDev.shop theme.
+# ==============================================================================
+
+prefix: "<#1B1F24>[<#5CE65C><bold>MelonCore</bold><#1B1F24>] <#9CA3AF>» <#E5E7EB>"
+
+command:
+  no-permission: "<prefix><#FB7185>You lack permission (<#9CA3AF><permission><#FB7185>)."
+  player-only: "<prefix><#FB7185>This command can only be executed by a player."
+  unknown: "<prefix><#FB7185>Unknown subcommand '<subcommand>'. Try <#5CE65C>/<label> help<#FB7185>."
+  cooldown: "<prefix><#FBBF24>Please wait <#5CE65C><seconds>s <#FBBF24>before using this command again."
+  invalid-args: "<prefix><#FB7185><error> <#9CA3AF>| Usage: <#E5E7EB><usage>"
+  help-header: "<prefix><#5CE65C><bold>MelonCore Commands</bold> <#9CA3AF>(/<label>):"
+
+reload:
+  success: "<prefix><#5CE65C>All configurations validated and reloaded cleanly."
+  failed: "<prefix><#FB7185>Reload aborted due to validation errors. Previous working configuration preserved:"
+
+gui:
+  input-timeout: "<prefix><#FBBF24>Input prompt expired. No changes were applied."
+  input-cancelled: "<prefix><#9CA3AF>Input cancelled."

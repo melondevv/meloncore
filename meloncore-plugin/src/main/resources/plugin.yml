@@ -1,0 +1,56 @@
+name: MelonCore
+version: '${project.version}'
+main: dev.melondev.meloncore.plugin.MelonCorePlugin
+api-version: '1.21'
+folia-supported: true
+author: MelonDev.shop
+website: https://melondev.shop
+description: Modular, Folia-native Minecraft SMP core plugin by MelonDev.shop
+
+softdepend:
+  - LuckPerms
+  - PlaceholderAPI
+  - MiniPlaceholders
+  - WorldGuard
+  - WorldEdit
+  - DiscordSRV
+  - ProtocolLib
+
+commands:
+  melon:
+    description: MelonCore primary command and dashboard
+    usage: /<command> [help|reload|setup|modules|backup|version|admin|staff]
+    aliases: [mc]
+    permission: meloncore.use
+
+permissions:
+  meloncore.use:
+    description: Basic access to /melon and player help
+    default: true
+  meloncore.menu.player:
+    description: Open the MelonCore player dashboard
+    default: true
+  meloncore.staff.gui:
+    description: Open the MelonCore staff moderation menu
+    default: op
+  meloncore.admin.gui:
+    description: Open the MelonCore admin dashboard
+    default: op
+  meloncore.admin.settings:
+    description: Edit live YAML module settings in-game
+    default: op
+  meloncore.reload:
+    description: Validate and hot-reload MelonCore YAML configurations
+    default: op
+  meloncore.setup:
+    description: Run the interactive MelonCore setup wizard
+    default: op
+  meloncore.backup:
+    description: Create and list MelonCore backups
+    default: op
+  meloncore.audit.view:
+    description: View staff audit log entries
+    default: op
+  meloncore.cooldown.bypass:
+    description: Explicitly bypass command cooldowns (not granted automatically to OP)
+    default: false

@@ -1,0 +1,27 @@
+# ==============================================================================
+# MelonCore Global Configuration (MelonDev.shop)
+# Module-specific settings live in plugins/MelonCore/modules/<module>.yml
+# Player data lives in plugins/MelonCore/players/<uuid>.yml (YAML only)
+# ==============================================================================
+
+schema-version: 1
+
+setup:
+  # Set to true automatically when an administrator completes /melon setup.
+  completed: false
+
+storage:
+  # Maximum number of timestamped zip backups kept in plugins/MelonCore/backups/.
+  max-backups: 10
+  # Maximum player YAML documents held concurrently in memory cache.
+  player-cache-limit: 500
+
+updates:
+  # Optional asynchronous GitHub release checker (never blocks startup).
+  check-enabled: false
+
+metrics:
+  # Anonymous bStats telemetry is DISABLED by default.
+  # Never collects player data, IP addresses, or credentials.
+  enabled: false
+  bstats-id: 0
